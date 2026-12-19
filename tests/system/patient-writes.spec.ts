@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiSurface } from './surfaces';
+import { apiSurface, browserSurface } from './surfaces';
 
 const initial = {
   given_names: 'Avery',
@@ -41,7 +41,7 @@ function ageInYears(birthDate: string) {
   );
 }
 
-test('creates, replaces, and deletes a patient', async ({ request }) => {
+test('creates, replaces, and deletes a patient', async ({ request, page }) => {
   const api = apiSurface(request);
   const created = await api.createPatient(initial);
   expect(created.status).toBe(201);
@@ -58,6 +58,14 @@ test('creates, replaces, and deletes a patient', async ({ request }) => {
       status: 200,
       body: created.body,
     });
+
+    const browser = browserSurface(page);
+    await browser.openPatientList();
+    await browser.expectPatientListEntry(
+      'Avery Example',
+      'Aug 17, 2024',
+      initial.status,
+    );
 
     const updated = await api.updatePatient(id, replacement);
     expect(updated).toEqual({

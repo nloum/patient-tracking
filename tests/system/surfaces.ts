@@ -106,10 +106,122 @@ export function apiSurface(request: APIRequestContext) {
 }
 
 export function browserSurface(page: Page) {
+  const table = page.getByTestId('patient-list');
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+
   return {
     async expectOnline() {
       await page.goto('/');
       await expect(page.getByRole('status')).toHaveText('API is online');
+    },
+    async expectDashboardNavigation() {
+      const main = page.getByRole('main');
+      const headerNavigation = page.getByRole('navigation', {
+        name: 'Main navigation',
+      });
+      const dashboardLink = headerNavigation.getByRole('link', {
+        name: 'Dashboard',
+        exact: true,
+      });
+      const patientLink = headerNavigation.getByRole('link', {
+        name: 'Patients',
+        exact: true,
+      });
+      const dashboard = main.getByRole('heading', {
+        name: 'Dashboard',
+        exact: true,
+      });
+
+      await page.goto('/');
+      await expect(dashboard).toBeVisible();
+      await expect(dashboardLink).toHaveAttribute('aria-current', 'page');
+      await expect(table).toHaveCount(0);
+      await main.getByRole('link', { name: 'Patients', exact: true }).click();
+      await expect(page).toHaveURL(/\/patients\/$/);
+      await expect(table).toBeVisible();
+      await expect(patientLink).toHaveAttribute('aria-current', 'page');
+
+      await dashboardLink.click();
+      await expect(dashboard).toBeVisible();
+      await patientLink.click();
+      await expect(page).toHaveURL(/\/patients\/$/);
+      await expect(table).toBeVisible();
+    },
+    async openPatientList(width?: number) {
+      if (width !== undefined) {
+        await page.setViewportSize({ width, height: 850 });
+      }
+      await page.goto('/patients/');
+      await expect(table).toBeVisible();
+    },
+    async expectPatientLayout(stacked: boolean) {
+      const header = page.getByRole('banner');
+      const sidebar = page.getByRole('complementary', {
+        name: 'Patient workspace',
+      });
+      const main = page.getByRole('main');
+      await expect(
+        header
+          .getByRole('navigation', { name: 'Main navigation' })
+          .getByRole('link', { name: 'Patients' }),
+      ).toBeVisible();
+      await expect(
+        sidebar
+          .getByRole('navigation', { name: 'Workspace navigation' })
+          .getByRole('link', { name: 'Patient list' }),
+      ).toBeVisible();
+      await expect(
+        main.getByRole('heading', { name: 'Patients', exact: true }),
+      ).toBeVisible();
+      const sidebarBox = await sidebar.boundingBox();
+      const mainBox = await main.boundingBox();
+      if (!sidebarBox || !mainBox) {
+        throw new Error(
+          'Expected the patient sidebar and main content to be visible.',
+        );
+      }
+      if (stacked) {
+        expect(sidebarBox.y + sidebarBox.height).toBeLessThanOrEqual(
+          mainBox.y + 1,
+        );
+      } else {
+        expect(sidebarBox.x + sidebarBox.width).toBeLessThanOrEqual(
+          mainBox.x + 1,
+        );
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    },
+    async expectPatientPage(names: string[]) {
+      await expect(table.getByRole('columnheader')).toHaveText([
+        'Name',
+        'Last visit',
+        'Status',
+      ]);
+      await expect(table.getByRole('rowheader')).toHaveText(names);
+    },
+    async nextPatientPage() {
+      await next.click();
+    },
+    async previousPatientPage() {
+      await page.getByRole('button', { name: 'Previous' }).click();
+    },
+    async expectPatientListEntry(
+      name: string,
+      lastVisit: string,
+      status: string,
+    ) {
+      const row = table.getByRole('row').filter({
+        has: page.getByRole('rowheader', { name, exact: true }),
+      });
+      while ((await row.count()) === 0 && (await next.isEnabled())) {
+        await next.click();
+        await expect(table).toBeVisible();
+      }
+      await expect(row.getByRole('cell')).toHaveText([lastVisit, status]);
     },
   };
 }
