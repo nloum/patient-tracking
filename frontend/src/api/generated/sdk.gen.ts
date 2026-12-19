@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses } from './types.gen';
+import type { CreatePatientData, CreatePatientErrors, CreatePatientResponses, DeletePatientData, DeletePatientErrors, DeletePatientResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses, UpdatePatientData, UpdatePatientErrors, UpdatePatientResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -29,6 +29,35 @@ export const getHealth = <ThrowOnError extends boolean = false>(options?: Option
 export const listPatients = <ThrowOnError extends boolean = false>(options?: Options<ListPatientsData, ThrowOnError>) => (options?.client ?? client).get<ListPatientsResponses, ListPatientsErrors, ThrowOnError>({ url: '/api/patients', ...options });
 
 /**
+ * Create a patient and assign a UUID.
+ */
+export const createPatient = <ThrowOnError extends boolean = false>(options: Options<CreatePatientData, ThrowOnError>) => (options.client ?? client).post<CreatePatientResponses, CreatePatientErrors, ThrowOnError>({
+    url: '/api/patients',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete an existing patient.
+ */
+export const deletePatient = <ThrowOnError extends boolean = false>(options: Options<DeletePatientData, ThrowOnError>) => (options.client ?? client).delete<DeletePatientResponses, DeletePatientErrors, ThrowOnError>({ url: '/api/patients/{id}', ...options });
+
+/**
  * Get a patient's details by UUID.
  */
 export const getPatient = <ThrowOnError extends boolean = false>(options: Options<GetPatientData, ThrowOnError>) => (options.client ?? client).get<GetPatientResponses, GetPatientErrors, ThrowOnError>({ url: '/api/patients/{id}', ...options });
+
+/**
+ * Replace a patient's details.
+ */
+export const updatePatient = <ThrowOnError extends boolean = false>(options: Options<UpdatePatientData, ThrowOnError>) => (options.client ?? client).put<UpdatePatientResponses, UpdatePatientErrors, ThrowOnError>({
+    url: '/api/patients/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

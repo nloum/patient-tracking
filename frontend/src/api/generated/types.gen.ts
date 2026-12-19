@@ -167,6 +167,43 @@ export type PatientContactInfo = {
 };
 
 /**
+ * PatientWrite
+ */
+export type PatientWrite = {
+    /**
+     * Last Visit
+     */
+    last_visit?: string | null;
+    /**
+     * Status
+     */
+    status?: string;
+    blood_type?: BloodType | null;
+    /**
+     * Allergies
+     */
+    allergies?: Array<string>;
+    /**
+     * Conditions
+     */
+    conditions?: Array<string>;
+    contact_info?: PatientContactInfo | null;
+    address?: PatientAddress | null;
+    /**
+     * Given Names
+     */
+    given_names?: string;
+    /**
+     * Family Name
+     */
+    family_name?: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+};
+
+/**
  * ValidationErrorModel
  */
 export type ValidationErrorModel = {
@@ -358,6 +395,77 @@ export type ListPatientsResponses = {
 
 export type ListPatientsResponse = ListPatientsResponses[keyof ListPatientsResponses];
 
+export type CreatePatientData = {
+    body: PatientWrite;
+    path?: never;
+    query?: never;
+    url: '/api/patients';
+};
+
+export type CreatePatientErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreatePatientError = CreatePatientErrors[keyof CreatePatientErrors];
+
+export type CreatePatientResponses = {
+    /**
+     * Created
+     */
+    201: PatientResponse;
+};
+
+export type CreatePatientResponse = CreatePatientResponses[keyof CreatePatientResponses];
+
+export type DeletePatientData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/patients/{id}';
+};
+
+export type DeletePatientErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeletePatientError = DeletePatientErrors[keyof DeletePatientErrors];
+
+export type DeletePatientResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeletePatientResponse = DeletePatientResponses[keyof DeletePatientResponses];
+
 export type GetPatientData = {
     body?: never;
     path: {
@@ -395,3 +503,41 @@ export type GetPatientResponses = {
 };
 
 export type GetPatientResponse = GetPatientResponses[keyof GetPatientResponses];
+
+export type UpdatePatientData = {
+    body: PatientWrite;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/patients/{id}';
+};
+
+export type UpdatePatientErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpdatePatientError = UpdatePatientErrors[keyof UpdatePatientErrors];
+
+export type UpdatePatientResponses = {
+    /**
+     * OK
+     */
+    200: PatientResponse;
+};
+
+export type UpdatePatientResponse = UpdatePatientResponses[keyof UpdatePatientResponses];

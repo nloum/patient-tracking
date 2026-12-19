@@ -1,16 +1,35 @@
 from datetime import UTC, date, datetime
 from typing import Annotated, Self
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from flask import url_for
 from flask_openapi import APIBlueprint
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+)
 
 from patient_tracking.domain.patients import (
     BloodType,
+    InvalidPatientDate,
+    PatientCreated,
+    PatientCreationIntegrityError,
     PatientData,
+    PatientDeleted,
+    PatientName,
+    PatientProfileData,
     PatientStorageUnavailable,
+    PatientUpdated,
     get_patient,
     list_patients,
+    record_patient_creation,
+    record_patient_deletion,
+    record_patient_update,
 )
 
 blueprint = APIBlueprint("patients", __name__, url_prefix="/api")
@@ -58,6 +77,47 @@ class PatientProfile(PatientOverview):
     conditions: list[str] = Field(default_factory=list)
     contact_info: PatientContactInfo | None = None
     address: PatientAddress | None = None
+
+
+class PatientWrite(PatientProfile):
+    model_config = ConfigDict(extra="forbid")
+
+    given_names: Annotated[str, StringConstraints(strip_whitespace=True)] = ""
+    family_name: Annotated[str, StringConstraints(strip_whitespace=True)] = Field(
+        default="", validate_default=True
+    )
+    birth_date: date
+
+    @field_validator("family_name")
+    @classmethod
+    def require_a_name(cls, value: str, info: ValidationInfo) -> str:
+        if not value and not info.data.get("given_names"):
+            raise ValueError("Enter given names or a family name.")
+        return value
+
+    def for_patient(self, patient_id: UUID) -> PatientData:
+        contact = self.contact_info or PatientContactInfo()
+        address = self.address or PatientAddress()
+        return PatientData(
+            id=patient_id,
+            name=PatientName(self.given_names, self.family_name),
+            birth_date=self.birth_date,
+            profile=PatientProfileData(
+                last_visit=self.last_visit,
+                status=self.status,
+                blood_type=self.blood_type,
+                allergies=self.allergies,
+                conditions=self.conditions,
+                contact_email=contact.email,
+                contact_phone=contact.phone,
+                address_line1=address.line1,
+                address_line2=address.line2,
+                address_city=address.city,
+                address_region=address.region,
+                address_postal_code=address.postal_code,
+                address_country=address.country,
+            ),
+        )
 
 
 class PatientSummary(PatientOverview):
@@ -125,6 +185,18 @@ class ErrorResponse(BaseModel):
     message: str
 
 
+@blueprint.errorhandler(InvalidPatientDate)
+def invalid_patient_date(error: InvalidPatientDate):
+    return [
+        {
+            "type": "value_error",
+            "loc": [error.field],
+            "msg": str(error),
+            "input": None,
+        }
+    ], 422
+
+
 def patient_not_found(patient_id: UUID):
     return {
         "message": f"No patient found for ID {patient_id}. Check the ID or "
@@ -167,3 +239,64 @@ def patient(path: PatientPath):
         return patient_not_found(path.id)
 
     return PatientResponse.from_patient(row).model_dump(mode="json")
+
+
+@blueprint.post(
+    "/patients",
+    operation_id="createPatient",
+    responses={201: PatientResponse, 500: ErrorResponse, 503: ErrorResponse},
+)
+def create_patient(body: PatientWrite):
+    """Create a patient and assign a UUID."""
+    row = body.for_patient(uuid4())
+    try:
+        record_patient_creation(PatientCreated(row))
+    except PatientCreationIntegrityError:
+        return {
+            "message": "Could not create the patient. Retry the request. If the "
+            "problem persists, contact support."
+        }, 500
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    created = PatientResponse.from_patient(row)
+    return (
+        created.model_dump(mode="json"),
+        201,
+        {"Location": url_for("patients.patient", id=created.id)},
+    )
+
+
+@blueprint.put(
+    "/patients/<id>",
+    operation_id="updatePatient",
+    responses={200: PatientResponse, 404: ErrorResponse, 503: ErrorResponse},
+)
+def update_patient(path: PatientPath, body: PatientWrite):
+    """Replace a patient's details."""
+    row = body.for_patient(path.id)
+    try:
+        updated = record_patient_update(PatientUpdated(row))
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    if not updated:
+        return patient_not_found(path.id)
+    return PatientResponse.from_patient(row).model_dump(mode="json")
+
+
+@blueprint.delete(
+    "/patients/<id>",
+    operation_id="deletePatient",
+    responses={204: None, 404: ErrorResponse, 503: ErrorResponse},
+)
+def delete_patient(path: PatientPath):
+    """Delete an existing patient."""
+    try:
+        deleted = record_patient_deletion(PatientDeleted(path.id))
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    if not deleted:
+        return patient_not_found(path.id)
+    return "", 204

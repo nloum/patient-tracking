@@ -1,18 +1,89 @@
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID
 
 from patient_tracking.persistence import patients
 
 PatientData = patients.PatientData
 BloodType = patients.BloodType
+PatientName = patients.PatientName
+PatientProfileData = patients.PatientProfileData
+
+
+@dataclass(frozen=True)
+class PatientCreated:
+    patient: PatientData
+
+
+@dataclass(frozen=True)
+class PatientUpdated:
+    patient: PatientData
+
+
+@dataclass(frozen=True)
+class PatientDeleted:
+    patient_id: UUID
 
 
 class PatientStorageUnavailable(Exception):
     pass
 
 
+class PatientCreationIntegrityError(Exception):
+    pass
+
+
+class InvalidPatientDate(ValueError):
+    def __init__(self, field: Literal["birth_date", "last_visit"], message: str):
+        self.field = field
+        super().__init__(message)
+
+
+def validate_patient_dates(patient: PatientData) -> None:
+    today = datetime.now(UTC).date()
+    if patient.birth_date > today:
+        raise InvalidPatientDate("birth_date", "Date of birth cannot be in the future.")
+
+    last_visit = patient.profile.last_visit
+    if last_visit is None:
+        return
+    if last_visit > today:
+        raise InvalidPatientDate("last_visit", "Last visit cannot be in the future.")
+    if last_visit < patient.birth_date:
+        raise InvalidPatientDate(
+            "last_visit", "Last visit cannot be before the patient’s birth date."
+        )
+
+
 def get_patient(patient_id: UUID) -> PatientData | None:
     try:
         return patients.get_by_id(patient_id)
+    except patients.StorageUnavailable:
+        raise PatientStorageUnavailable from None
+
+
+def record_patient_creation(event: PatientCreated) -> None:
+    validate_patient_dates(event.patient)
+    try:
+        patients.record_creation(event.patient)
+    except patients.PatientCreationIntegrityError:
+        raise PatientCreationIntegrityError from None
+    except patients.StorageUnavailable:
+        raise PatientStorageUnavailable from None
+
+
+def record_patient_update(event: PatientUpdated) -> bool:
+    validate_patient_dates(event.patient)
+    try:
+        return patients.record_update(event.patient)
+    except patients.StorageUnavailable:
+        raise PatientStorageUnavailable from None
+
+
+def record_patient_deletion(event: PatientDeleted) -> bool:
+    try:
+        return patients.record_deletion(event.patient_id)
     except patients.StorageUnavailable:
         raise PatientStorageUnavailable from None
 

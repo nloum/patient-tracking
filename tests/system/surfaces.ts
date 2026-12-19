@@ -1,5 +1,24 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
+type PatientWrite = {
+  given_names?: string;
+  family_name?: string;
+  birth_date: string;
+  last_visit?: string | null;
+  status?: string;
+  blood_type?: string | null;
+  allergies?: string[];
+  conditions?: string[];
+  contact_info?: { email?: string | null; phone?: string | null } | null;
+  address?: {
+    line1?: string | null;
+    line2?: string | null;
+    city?: string | null;
+    region?: string | null;
+    postal_code?: string | null;
+    country?: string | null;
+  } | null;
+};
 type PatientSummary = {
   id: string;
   given_names: string;
@@ -38,6 +57,27 @@ export function apiSurface(request: APIRequestContext) {
         `/api/patients/${encodeURIComponent(id)}`,
       );
       return { status: response.status(), body: await response.json() };
+    },
+    async createPatient(data: Partial<PatientWrite>) {
+      const response = await request.post('/api/patients', { data });
+      return {
+        status: response.status(),
+        body: await response.json(),
+        location: response.headers().location,
+      };
+    },
+    async updatePatient(id: string, data: Partial<PatientWrite>) {
+      const response = await request.put(
+        `/api/patients/${encodeURIComponent(id)}`,
+        { data },
+      );
+      return { status: response.status(), body: await response.json() };
+    },
+    async deletePatient(id: string) {
+      const response = await request.delete(
+        `/api/patients/${encodeURIComponent(id)}`,
+      );
+      return { status: response.status(), body: await response.text() };
     },
     async expectInvalidPaginationRejected() {
       expect((await request.get('/api/patients?cursor=invalid')).status()).toBe(

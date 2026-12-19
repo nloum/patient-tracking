@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 from functools import lru_cache
+from logging import getLogger
 from os import environ
 from uuid import UUID
 
@@ -17,10 +18,13 @@ from sqlalchemy import (
     select,
     text,
 )
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Mapped, Session, composite, declared_attr, mapped_column
 
 from . import Base
+
+logger = getLogger(__name__)
+
 
 VALID_NAME = """(
     (given_names <> '' OR family_name <> '')
@@ -169,6 +173,10 @@ class StorageUnavailable(Exception):
     pass
 
 
+class PatientCreationIntegrityError(Exception):
+    pass
+
+
 @lru_cache(maxsize=1)
 def engine(database_url: str):
     return create_engine(database_url, pool_pre_ping=True, hide_parameters=True)
@@ -200,5 +208,71 @@ def list_after(after: UUID | None, count: int) -> list[PatientData]:
     try:
         with session() as db:
             return [PatientData.from_projection(row) for row in db.scalars(query)]
+    except SQLAlchemyError:
+        raise StorageUnavailable from None
+
+
+def record_creation(patient: PatientData) -> None:
+    try:
+        with session() as db, db.begin():
+            db.add(
+                PatientCreatedRecord(
+                    patient_id=patient.id,
+                    name=patient.name,
+                    birth_date=patient.birth_date,
+                    profile=patient.profile,
+                )
+            )
+            db.flush()
+            db.add(
+                Patient(
+                    id=patient.id,
+                    name=patient.name,
+                    birth_date=patient.birth_date,
+                    profile=patient.profile,
+                )
+            )
+    except IntegrityError as error:
+        logger.error(
+            "Patient creation failed a database integrity check (SQLSTATE %s).",
+            getattr(error.orig, "sqlstate", None) or "unknown",
+        )
+        raise PatientCreationIntegrityError from None
+    except SQLAlchemyError:
+        raise StorageUnavailable from None
+
+
+def record_update(updated: PatientData) -> bool:
+    try:
+        with session() as db, db.begin():
+            patient = db.get(Patient, updated.id, with_for_update=True)
+            if patient is None:
+                return False
+            db.add(
+                PatientChangeRecord(
+                    patient_id=updated.id,
+                    kind="updated",
+                    name=updated.name,
+                    birth_date=updated.birth_date,
+                    profile=updated.profile,
+                )
+            )
+            patient.name = updated.name
+            patient.birth_date = updated.birth_date
+            patient.profile = updated.profile
+            return True
+    except SQLAlchemyError:
+        raise StorageUnavailable from None
+
+
+def record_deletion(patient_id: UUID) -> bool:
+    try:
+        with session() as db, db.begin():
+            patient = db.get(Patient, patient_id, with_for_update=True)
+            if patient is None:
+                return False
+            db.add(PatientChangeRecord(patient_id=patient_id, kind="deleted"))
+            db.delete(patient)
+            return True
     except SQLAlchemyError:
         raise StorageUnavailable from None
