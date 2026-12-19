@@ -1,6 +1,33 @@
 import { test } from '@playwright/test';
 import { apiSurface, browserSurface, patientDisplayName } from './surfaces';
 
+test('changes rows per page and returns directly to the first page', async ({
+  page,
+  request,
+}) => {
+  const browser = browserSurface(page);
+  const { patients } = await apiSurface(request).listPatients(100);
+  const names = patients.map(patientDisplayName);
+  await browser.openPatientList(375);
+
+  await browser.nextPatientPage();
+  await browser.expectPatientPagePosition(2, 26, 50);
+  await browser.setPatientsPerPage(10);
+  await browser.expectPatientPage(names.slice(0, 10));
+  await browser.expectPatientPagePosition(1, 1, 10);
+
+  await browser.nextPatientPage();
+  await browser.expectPatientPage(names.slice(10, 20));
+  await browser.expectPatientPagePosition(2, 11, 20);
+  await browser.firstPatientPage();
+  await browser.expectPatientPage(names.slice(0, 10));
+
+  await browser.setPatientsPerPage(100);
+  await browser.expectPatientPage(names);
+  await browser.expectPatientPagePosition(1, 1, 100);
+  await browser.expectLastPatientPage();
+});
+
 test('sorts the complete list in either direction across page boundaries', async ({
   page,
   request,

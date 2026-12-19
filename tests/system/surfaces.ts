@@ -120,7 +120,10 @@ export function apiSurface(request: APIRequestContext) {
 
 export function browserSurface(page: Page) {
   const table = page.getByTestId('patient-list');
-  const next = page.getByRole('button', { name: 'Next', exact: true });
+  const pagination = page.getByRole('navigation', {
+    name: 'Patient list pages',
+  });
+  const next = pagination.getByRole('button', { name: 'Next', exact: true });
   const filters = page.getByRole('search', { name: 'Filter patients' });
 
   return {
@@ -240,7 +243,28 @@ export function browserSurface(page: Page) {
       await next.click();
     },
     async previousPatientPage() {
-      await page.getByRole('button', { name: 'Previous' }).click();
+      await pagination.getByRole('button', { name: 'Previous' }).click();
+    },
+    async firstPatientPage() {
+      await pagination.getByRole('button', { name: 'First' }).click();
+    },
+    async setPatientsPerPage(size: number) {
+      await pagination.getByLabel('Rows per page').selectOption(String(size));
+    },
+    async expectPatientPagePosition(
+      pageNumber: number,
+      first: number,
+      last: number,
+    ) {
+      await expect(
+        pagination.getByText(`Page ${pageNumber}`, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        pagination.getByText(`Rows ${first}–${last}`, { exact: true }),
+      ).toBeVisible();
+    },
+    async expectLastPatientPage() {
+      await expect(next).toBeDisabled();
     },
     async expectPatientListEntry(
       name: string,

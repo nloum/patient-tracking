@@ -16,6 +16,7 @@ const columns = [
   ['last_visit', 'Last visit'],
   ['status', 'Status'],
 ] as const;
+const pageSizes = [10, 25, 50, 100];
 
 type Cursor = NonNullable<PatientSearch['cursor']> | null;
 type SortField = NonNullable<PatientSearch['sort_by']>;
@@ -27,6 +28,7 @@ type ListResult =
 
 export function PatientList() {
   const [cursors, setCursors] = useState<Cursor[]>([null]);
+  const [pageSize, setPageSize] = useState(25);
   const [filters, setFilters] = useState<PatientSearch>({});
   const [sort, setSort] = useState<
     Pick<PatientSearch, 'sort_by' | 'descending'>
@@ -39,7 +41,12 @@ export function PatientList() {
     async function loadPage() {
       try {
         const { data } = await searchPatients({
-          body: { ...filters, ...sort, cursor: cursors.at(-1) },
+          body: {
+            ...filters,
+            ...sort,
+            cursor: cursors.at(-1),
+            page_size: pageSize,
+          },
           signal: controller.signal,
           throwOnError: true,
         });
@@ -55,7 +62,7 @@ export function PatientList() {
 
     void loadPage();
     return () => controller.abort();
-  }, [cursors, filters, sort]);
+  }, [cursors, filters, sort, pageSize]);
 
   function goToPage(nextCursors: Cursor[]) {
     setResult({ type: 'loading' });
@@ -83,18 +90,14 @@ export function PatientList() {
   }
 
   const nextCursor = result.type === 'ready' ? result.page.next_cursor : null;
+  const rowCount = result.type === 'ready' ? result.page.patients.length : 0;
+  const firstRow = (cursors.length - 1) * pageSize + 1;
+  const canGoBack = cursors.length > 1 && result.type !== 'loading';
 
   return (
     <section className="directory" aria-labelledby="patient-list-heading">
       <div className="directory-heading">
         <h2 id="patient-list-heading">Patient list</h2>
-        {result.type === 'ready' && (
-          <p>
-            {result.page.patients.length}{' '}
-            {result.page.patients.length === 1 ? 'patient' : 'patients'} on this
-            page
-          </p>
-        )}
       </div>
       <search aria-label="Filter patients">
         <form
@@ -202,7 +205,30 @@ export function PatientList() {
           </table>
         ))}
       <nav className="pagination" aria-label="Patient list pages">
-        <span aria-live="polite">Page {cursors.length}</span>
+        <div className="page-position" aria-live="polite">
+          <span>Page {cursors.length}</span>
+          {rowCount > 0 && (
+            <span>
+              Rows {firstRow}–{firstRow + rowCount - 1}
+            </span>
+          )}
+        </div>
+        <label className="page-size">
+          Rows per page
+          <select
+            value={pageSize}
+            onChange={(event) => {
+              setPageSize(Number(event.currentTarget.value));
+              goToPage([null]);
+            }}
+          >
+            {pageSizes.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="page-actions">
           {result.type === 'error' && (
             <button type="button" onClick={() => goToPage([...cursors])}>
@@ -211,7 +237,14 @@ export function PatientList() {
           )}
           <button
             type="button"
-            disabled={cursors.length === 1 || result.type === 'loading'}
+            disabled={!canGoBack}
+            onClick={() => goToPage([null])}
+          >
+            First
+          </button>
+          <button
+            type="button"
+            disabled={!canGoBack}
             onClick={() => goToPage(cursors.slice(0, -1))}
           >
             Previous
