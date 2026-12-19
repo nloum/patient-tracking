@@ -1,5 +1,5 @@
 api:
-    cd backend && uv run --locked flask --app patient_tracking run
+    cd backend && uv run --locked --env-file .env flask --app patient_tracking run
 
 alias dev := infra
 
@@ -18,6 +18,9 @@ codegen: (install-npm "frontend")
 
 migrate:
     cd backend && uv run --locked --env-file .env alembic upgrade head
+
+populate:
+    cd backend && uv run --locked --env-file .env python -m devtools.seed_synthetic_patients
 
 test-system: (install-npm "tests/system")
     PLAYWRIGHT_SKIP_BROWSER_GC=1 npm --prefix tests/system run install-browser

@@ -1,0 +1,193 @@
+from dataclasses import dataclass
+from datetime import date
+from enum import StrEnum
+from functools import lru_cache
+from os import environ
+from uuid import UUID
+
+from sqlalchemy import (
+    ARRAY,
+    BigInteger,
+    CheckConstraint,
+    Enum,
+    ForeignKey,
+    Identity,
+    Text,
+    create_engine,
+    select,
+    text,
+)
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Mapped, Session, composite, declared_attr, mapped_column
+
+from . import Base
+
+VALID_NAME = """(
+    (given_names <> '' OR family_name <> '')
+    AND given_names !~ '^[[:space:]]|[[:space:]]$'
+    AND family_name !~ '^[[:space:]]|[[:space:]]$'
+)"""
+EMPTY_NAME = "given_names = '' AND family_name = ''"
+
+
+class BloodType(StrEnum):
+    A_POSITIVE = "A+"
+    A_NEGATIVE = "A-"
+    B_POSITIVE = "B+"
+    B_NEGATIVE = "B-"
+    AB_POSITIVE = "AB+"
+    AB_NEGATIVE = "AB-"
+    O_POSITIVE = "O+"
+    O_NEGATIVE = "O-"
+
+
+@dataclass(frozen=True)
+class PatientProfileData:
+    last_visit: date | None
+    status: str
+    blood_type: BloodType | None
+    allergies: list[str]
+    conditions: list[str]
+    contact_email: str | None
+    contact_phone: str | None
+    address_line1: str | None
+    address_line2: str | None
+    address_city: str | None
+    address_region: str | None
+    address_postal_code: str | None
+    address_country: str | None
+
+
+@dataclass(frozen=True)
+class PatientName:
+    given_names: str
+    family_name: str
+
+
+class PatientColumns:
+    given_names: Mapped[str] = mapped_column(Text, server_default="")
+    family_name: Mapped[str] = mapped_column(Text, server_default="")
+
+    @declared_attr
+    def name(cls) -> Mapped[PatientName]:
+        return composite(PatientName, "given_names", "family_name")
+
+    last_visit: Mapped[date | None]
+    status: Mapped[str] = mapped_column(Text, server_default="")
+    blood_type: Mapped[BloodType | None] = mapped_column(
+        Enum(
+            BloodType,
+            name="patient_blood_type",
+            values_callable=lambda enum: [member.value for member in enum],
+            validate_strings=True,
+        )
+    )
+    allergies: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
+    conditions: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
+    contact_email: Mapped[str | None] = mapped_column(Text)
+    contact_phone: Mapped[str | None] = mapped_column(Text)
+    address_line1: Mapped[str | None] = mapped_column(Text)
+    address_line2: Mapped[str | None] = mapped_column(Text)
+    address_city: Mapped[str | None] = mapped_column(Text)
+    address_region: Mapped[str | None] = mapped_column(Text)
+    address_postal_code: Mapped[str | None] = mapped_column(Text)
+    address_country: Mapped[str | None] = mapped_column(Text)
+
+    @declared_attr
+    def profile(cls) -> Mapped[PatientProfileData]:
+        return composite(
+            PatientProfileData,
+            "last_visit",
+            "status",
+            "blood_type",
+            "allergies",
+            "conditions",
+            "contact_email",
+            "contact_phone",
+            "address_line1",
+            "address_line2",
+            "address_city",
+            "address_region",
+            "address_postal_code",
+            "address_country",
+        )
+
+
+class Patient(PatientColumns, Base):
+    __tablename__ = "patients"
+    __table_args__ = (CheckConstraint(VALID_NAME, name="patients_name_present"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    birth_date: Mapped[date]
+
+
+class PatientCreatedRecord(PatientColumns, Base):
+    __tablename__ = "patient_created_events"
+    __table_args__ = (
+        CheckConstraint(VALID_NAME, name="patient_created_events_name_present"),
+    )
+
+    patient_id: Mapped[UUID] = mapped_column(primary_key=True)
+    birth_date: Mapped[date]
+
+
+class PatientChangeRecord(PatientColumns, Base):
+    __tablename__ = "patient_change_events"
+    __table_args__ = (
+        CheckConstraint(
+            f"(kind = 'updated' AND birth_date IS NOT NULL AND {VALID_NAME}) OR "
+            f"(kind = 'deleted' AND birth_date IS NULL AND {EMPTY_NAME})",
+            name="patient_change_event_payload",
+        ),
+    )
+
+    sequence: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    patient_id: Mapped[UUID] = mapped_column(
+        ForeignKey("patient_created_events.patient_id"), index=True
+    )
+    kind: Mapped[str]
+    birth_date: Mapped[date | None]
+
+
+@dataclass(frozen=True)
+class PatientData:
+    id: UUID
+    name: PatientName
+    birth_date: date
+    profile: PatientProfileData
+
+    @classmethod
+    def from_projection(cls, row: Patient) -> "PatientData":
+        return cls(row.id, row.name, row.birth_date, row.profile)
+
+
+class StorageUnavailable(Exception):
+    pass
+
+
+@lru_cache(maxsize=1)
+def engine(database_url: str):
+    return create_engine(database_url, pool_pre_ping=True, hide_parameters=True)
+
+
+def session() -> Session:
+    database_url = environ.get("DATABASE_URL")
+    if not database_url:
+        raise StorageUnavailable
+    return Session(engine(database_url))
+
+
+def list_after(after: UUID | None, count: int) -> list[PatientData]:
+    query = select(Patient).order_by(Patient.id).limit(count)
+    if after is not None:
+        query = query.where(Patient.id > after)
+
+    try:
+        with session() as db:
+            return [PatientData.from_projection(row) for row in db.scalars(query)]
+    except SQLAlchemyError:
+        raise StorageUnavailable from None

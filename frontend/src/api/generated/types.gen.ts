@@ -15,6 +15,64 @@ export type HealthResponse = {
 };
 
 /**
+ * PatientPage
+ */
+export type PatientPage = {
+    /**
+     * Patients
+     */
+    patients: Array<PatientSummary>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+};
+
+/**
+ * PatientSummary
+ */
+export type PatientSummary = {
+    /**
+     * Last Visit
+     */
+    last_visit: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Given Names
+     */
+    given_names: string;
+    /**
+     * Family Name
+     */
+    family_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+    /**
+     * Age
+     */
+    readonly age: number;
+};
+
+/**
+ * ErrorResponse
+ */
+export type ErrorResponse = {
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
  * ValidationErrorModel
  */
 export type ValidationErrorModel = {
@@ -58,6 +116,50 @@ export type ValidationErrorModel = {
     } | null;
 };
 
+/**
+ * PatientPage
+ */
+export type PatientPageWritable = {
+    /**
+     * Patients
+     */
+    patients: Array<PatientSummaryWritable>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+};
+
+/**
+ * PatientSummary
+ */
+export type PatientSummaryWritable = {
+    /**
+     * Last Visit
+     */
+    last_visit: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Given Names
+     */
+    given_names: string;
+    /**
+     * Family Name
+     */
+    family_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -82,3 +184,41 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListPatientsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/patients';
+};
+
+export type ListPatientsErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListPatientsError = ListPatientsErrors[keyof ListPatientsErrors];
+
+export type ListPatientsResponses = {
+    /**
+     * OK
+     */
+    200: PatientPage;
+};
+
+export type ListPatientsResponse = ListPatientsResponses[keyof ListPatientsResponses];

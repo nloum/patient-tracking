@@ -39,6 +39,82 @@
         },
         "deprecated": false
       }
+    },
+    "/api/patients": {
+      "get": {
+        "tags": [
+          "default"
+        ],
+        "summary": "List patients in UUID order. Pass next_cursor to fetch the next page.",
+        "operationId": "listPatients",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Cursor",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Page Size",
+              "maximum": 100,
+              "minimum": 1.0,
+              "type": "integer",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientPage"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
     }
   },
   "components": {
@@ -52,6 +128,103 @@
         "properties": {
           "status": {
             "title": "Status",
+            "type": "string"
+          }
+        }
+      },
+      "PatientPage": {
+        "title": "PatientPage",
+        "required": [
+          "patients",
+          "next_cursor"
+        ],
+        "type": "object",
+        "properties": {
+          "patients": {
+            "title": "Patients",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientSummary"
+            }
+          },
+          "next_cursor": {
+            "title": "Next Cursor",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PatientSummary": {
+        "title": "PatientSummary",
+        "required": [
+          "last_visit",
+          "status",
+          "id",
+          "given_names",
+          "family_name",
+          "birth_date",
+          "age"
+        ],
+        "type": "object",
+        "properties": {
+          "last_visit": {
+            "title": "Last Visit",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string",
+            "default": ""
+          },
+          "id": {
+            "title": "Id",
+            "type": "string",
+            "format": "uuid"
+          },
+          "given_names": {
+            "title": "Given Names",
+            "type": "string"
+          },
+          "family_name": {
+            "title": "Family Name",
+            "type": "string"
+          },
+          "birth_date": {
+            "title": "Birth Date",
+            "type": "string",
+            "format": "date"
+          },
+          "age": {
+            "title": "Age",
+            "type": "integer",
+            "readOnly": true
+          }
+        }
+      },
+      "ErrorResponse": {
+        "title": "ErrorResponse",
+        "required": [
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "message": {
+            "title": "Message",
             "type": "string"
           }
         }

@@ -34,11 +34,13 @@ jobs:
       - run: npm --prefix tests/system run install-browser -- --with-deps
       - name: Run system tests
         run: |
+          source tests/system/postgres.sh
+          trap 'kill "${api_pid:-}" "${web_pid:-}" 2>/dev/null || true; stop_system_postgres' EXIT
+          start_system_postgres
           just api > api.log 2>&1 &
           api_pid=$!
           just web > web.log 2>&1 &
           web_pid=$!
-          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
           if ! curl --fail --silent --show-error --retry 30 --retry-delay 1 \
             --retry-connrefused http://127.0.0.1:5173/api/v1/health; then
             cat api.log web.log

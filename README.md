@@ -29,14 +29,37 @@ use, set `POSTGRES_PORT` when starting Compose. The setup command uses that
 port when creating `backend/.env`. If the file already exists, update the port
 in `DATABASE_URL` yourself.
 
+Once PostgreSQL is healthy, run `just migrate` to apply the schema and
+`just populate` to add 100 patients with Faker-generated names and birth
+dates. The command records a creation event for each patient. Re-running it
+keeps the existing demo patients without adding duplicates. The seeder lives in
+`backend/devtools` for local development and system tests. Backend deployments
+should copy `patient_tracking`, `migrations`, `alembic.ini`, `pyproject.toml`,
+and `uv.lock` from `backend` and install dependencies with `uv sync --locked
+--no-dev`.
+
 ## Run the API
 
 ```sh
 uv --directory backend sync --locked
-(cd backend && uv run --locked flask --app patient_tracking run)
+(cd backend && uv run --locked --env-file .env flask --app patient_tracking run)
 ```
 
 Or you can run `just api`.
+
+## List patients
+
+```sh
+curl -fsS 'http://127.0.0.1:5000/api/patients?page_size=10'
+```
+
+The response contains `patients` (each has `id`, `given_names`, `family_name`,
+`birth_date`, `age`, `last_visit`, and `status`) and `next_cursor`. Pass the
+returned value as `cursor` on the next request.
+Patients are ordered by ascending UUID. When another page exists,
+`next_cursor` is the last UUID in the current page, and the next page starts
+strictly after it. A null cursor marks the final page. Page sizes range from
+1 to 100 and default to 25.
 
 ## Run the web app
 
@@ -91,13 +114,13 @@ Run this once per clone from the repository root:
 git config --local core.hooksPath .githooks
 ```
 
-The hook checks the staged snapshot in a temporary directory. It verifies lint, formatting, and generated API files, builds the frontend, then runs the HTTP and Chromium system tests. It needs Bash, curl, and the tools listed above. It picks temporary local ports for both servers. On Linux, install Chromium's system dependencies with `npm ci --prefix tests/system` followed by `npm --prefix tests/system run install-browser -- --with-deps`.
+The hook checks the staged snapshot in a temporary directory. It verifies lint, formatting, and generated API files, builds the frontend, then runs the HTTP and Chromium system tests. It needs Bash, curl, and the tools listed above. It starts an isolated PostgreSQL database and picks temporary local ports for PostgreSQL and both servers. On Linux, install Chromium's system dependencies with `npm ci --prefix tests/system` followed by `npm --prefix tests/system run install-browser -- --with-deps`.
 
-Run `.githooks/pre-commit` to check staged changes without committing. GitHub Actions runs only when started manually.
+Run `.githooks/pre-commit` to check staged changes without committing. GitHub Actions runs for pushes to main and pull requests targeting main, and can also be started manually.
 
 ## Run system tests
 
-Start the API and web app in separate terminals as described above. Then run:
+Start PostgreSQL, apply migrations, and populate a fresh test or development database as described above. Start the API and web app in separate terminals. Then run:
 
 ```sh
 npm --prefix tests/system ci --prefer-offline --no-audit

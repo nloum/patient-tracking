@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for tool in just uv npm curl; do
+for tool in just uv npm curl docker; do
   if ! command -v "$tool" >/dev/null; then
     echo "Pre-commit could not find $tool. See README.md for setup, then retry the commit." >&2
     exit 1
@@ -13,6 +13,7 @@ cleanup() {
   if [[ -n ${web_pid:-} ]]; then kill "$web_pid" 2>/dev/null || true; fi
   if [[ -n ${api_pid:-} ]]; then kill "$api_pid" 2>/dev/null || true; fi
   wait 2>/dev/null || true
+  if declare -F stop_system_postgres >/dev/null; then stop_system_postgres || true; fi
   rm -rf "$snapshot"
 }
 trap cleanup EXIT
@@ -36,6 +37,8 @@ if ! cmp -s "$snapshot/openapi.json" backend/openapi.json ||
   exit 1
 fi
 npm --prefix frontend run build
+source tests/system/postgres.sh
+start_system_postgres
 
 # Pick distinct loopback ports so running development servers can stay up.
 ports=$(backend/.venv/bin/python - <<'PYTHON'
@@ -50,7 +53,7 @@ PYTHON
 read -r api_port web_port <<< "$ports"
 web_url="http://127.0.0.1:$web_port"
 
-(cd backend && exec .venv/bin/flask --app patient_tracking run --no-reload --host 127.0.0.1 --port "$api_port") > "$snapshot/api.log" 2>&1 &
+(cd backend && exec uv run --locked --env-file .env flask --app patient_tracking run --no-reload --host 127.0.0.1 --port "$api_port") > "$snapshot/api.log" 2>&1 &
 api_pid=$!
 (cd frontend && API_PROXY_TARGET="http://127.0.0.1:$api_port" exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$web_port" --strictPort) > "$snapshot/web.log" 2>&1 &
 web_pid=$!

@@ -4,7 +4,7 @@ from alembic import context
 from alembic.util import CommandError
 from sqlalchemy import create_engine, pool
 
-from patient_tracking.persistence import Base
+from patient_tracking.persistence.patients import Base
 
 
 def run_migrations_offline() -> None:
