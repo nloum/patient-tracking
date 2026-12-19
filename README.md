@@ -54,9 +54,21 @@ Or you can run `just migrate`.
 
 - Run `just lint` to lint Python, frontend, and system-test sources.
 - Run `just format` to apply Ruff and Biome formatting.
-- Run `just check` to verify linting and formatting without rewriting source files. CI runs the same check. Use `just format` for formatting failures and follow the tool diagnostics for lint failures.
+- Run `just check` to verify linting and formatting without rewriting source files. The pre-commit hook runs the same check. Use `just format` for formatting failures and follow the tool diagnostics for lint failures.
 
 Regenerate the OpenAPI spec and client with `just codegen`.
+
+## Enable pre-commit checks
+
+Run this once per clone from the repository root:
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+The hook checks the staged snapshot in a temporary directory. It verifies lint, formatting, and generated API files, builds the frontend, then runs the HTTP and Chromium system tests. It needs Bash, curl, and the tools listed above. It picks temporary local ports for both servers. On Linux, install Chromium's system dependencies with `npm ci --prefix tests/system` followed by `npm --prefix tests/system run install-browser -- --with-deps`.
+
+Run `.githooks/pre-commit` to check staged changes without committing. GitHub Actions runs only when started manually.
 
 ## Run system tests
 
