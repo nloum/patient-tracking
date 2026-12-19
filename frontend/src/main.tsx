@@ -14,7 +14,9 @@ function App() {
         setStatus('API is online');
       } catch {
         if (!controller.signal.aborted) {
-          setStatus('Could not reach the API. Check that the API is running, then reload.');
+          setStatus(
+            'Could not reach the API. Check that the API is running, then reload.',
+          );
         }
       }
     }
@@ -31,4 +33,10 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const root = document.getElementById('root');
+if (!root) {
+  throw new Error(
+    'React mount element #root is missing. Check frontend/index.html.',
+  );
+}
+createRoot(root).render(<App />);

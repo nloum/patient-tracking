@@ -13,7 +13,10 @@ for (const [name, surface] of Object.entries({
     },
   }),
 })) {
-  surface(`patient tracking is online through the ${name}`, async ({ surface }) => {
-    await surface.expectOnline();
-  });
+  surface(
+    `patient tracking is online through the ${name}`,
+    async ({ surface }) => {
+      await surface.expectOnline();
+    },
+  );
 }

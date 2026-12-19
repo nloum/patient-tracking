@@ -15,6 +15,19 @@ test-system: (install-npm "tests/system")
     PLAYWRIGHT_SKIP_BROWSER_GC=1 npm --prefix tests/system run install-browser
     npm --prefix tests/system test
 
+lint: (install-npm "frontend")
+    uv --directory backend run --locked ruff check .
+    frontend/node_modules/.bin/biome lint --error-on-warnings .
+
+format: (install-npm "frontend")
+    uv --directory backend run --locked ruff format .
+    frontend/node_modules/.bin/biome format --write .
+
+check: (install-npm "frontend")
+    uv --directory backend run --locked ruff check .
+    uv --directory backend run --locked ruff format --check .
+    frontend/node_modules/.bin/biome ci --error-on-warnings .
+
 [private]
 install-npm directory:
     npm --prefix {{directory}} ci --prefer-offline --no-audit

@@ -1,0 +1,32 @@
+{
+  "files": {
+    "includes": [
+      "biome.json",
+      "{frontend,tests/system}/**/*.{css,html,js,json,jsx,mjs,ts,tsx}",
+      "!!**/node_modules",
+      "!!**/dist",
+      "!!**/playwright-report",
+      "!!**/test-results",
+      "!!**/*.human",
+      "!**/*.human.*",
+      "!!frontend/src/api/generated",
+      "!**/package-lock.json"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space"
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "html": {
+    "formatter": {
+      "enabled": true
+    }
+  },
+  "assist": {
+    "enabled": false
+  }
+}

@@ -50,6 +50,14 @@ uv --directory backend sync --locked
 
 Or you can run `just migrate`.
 
+## Lint and format
+
+- Run `just lint` to lint Python, frontend, and system-test sources.
+- Run `just format` to apply Ruff and Biome formatting.
+- Run `just check` to verify linting and formatting without rewriting source files. CI runs the same check. Use `just format` for formatting failures and follow the tool diagnostics for lint failures.
+
+Regenerate the OpenAPI spec and client with `just codegen`.
+
 ## Run system tests
 
 Start the API and web app in separate terminals as described above. Then run:
