@@ -181,6 +181,17 @@ def session() -> Session:
     return Session(engine(database_url))
 
 
+def get_by_id(patient_id: UUID) -> PatientData | None:
+    try:
+        with session() as db:
+            row = db.get(Patient, patient_id)
+            if row is None:
+                return None
+            return PatientData.from_projection(row)
+    except SQLAlchemyError:
+        raise StorageUnavailable from None
+
+
 def list_after(after: UUID | None, count: int) -> list[PatientData]:
     query = select(Patient).order_by(Patient.id).limit(count)
     if after is not None:

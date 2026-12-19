@@ -10,6 +10,13 @@ class PatientStorageUnavailable(Exception):
     pass
 
 
+def get_patient(patient_id: UUID) -> PatientData | None:
+    try:
+        return patients.get_by_id(patient_id)
+    except patients.StorageUnavailable:
+        raise PatientStorageUnavailable from None
+
+
 def list_patients(
     after: UUID | None, page_size: int
 ) -> tuple[list[PatientData], UUID | None]:

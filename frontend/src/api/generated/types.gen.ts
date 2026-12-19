@@ -73,6 +73,100 @@ export type ErrorResponse = {
 };
 
 /**
+ * PatientResponse
+ */
+export type PatientResponse = {
+    /**
+     * Last Visit
+     */
+    last_visit: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Given Names
+     */
+    given_names: string;
+    /**
+     * Family Name
+     */
+    family_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+    blood_type: BloodType | null;
+    /**
+     * Allergies
+     */
+    allergies: Array<string>;
+    /**
+     * Conditions
+     */
+    conditions: Array<string>;
+    contact_info: PatientContactInfo | null;
+    address: PatientAddress | null;
+    /**
+     * Age
+     */
+    readonly age: number;
+};
+
+/**
+ * BloodType
+ */
+export type BloodType = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+
+/**
+ * PatientAddress
+ */
+export type PatientAddress = {
+    /**
+     * Line1
+     */
+    line1?: string | null;
+    /**
+     * Line2
+     */
+    line2?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Region
+     */
+    region?: string | null;
+    /**
+     * Postal Code
+     */
+    postal_code?: string | null;
+    /**
+     * Country
+     */
+    country?: string | null;
+};
+
+/**
+ * PatientContactInfo
+ */
+export type PatientContactInfo = {
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+};
+
+/**
  * ValidationErrorModel
  */
 export type ValidationErrorModel = {
@@ -160,6 +254,47 @@ export type PatientSummaryWritable = {
     birth_date: string;
 };
 
+/**
+ * PatientResponse
+ */
+export type PatientResponseWritable = {
+    /**
+     * Last Visit
+     */
+    last_visit: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Given Names
+     */
+    given_names: string;
+    /**
+     * Family Name
+     */
+    family_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+    blood_type: BloodType | null;
+    /**
+     * Allergies
+     */
+    allergies: Array<string>;
+    /**
+     * Conditions
+     */
+    conditions: Array<string>;
+    contact_info: PatientContactInfo | null;
+    address: PatientAddress | null;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -222,3 +357,41 @@ export type ListPatientsResponses = {
 };
 
 export type ListPatientsResponse = ListPatientsResponses[keyof ListPatientsResponses];
+
+export type GetPatientData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/patients/{id}';
+};
+
+export type GetPatientErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetPatientError = GetPatientErrors[keyof GetPatientErrors];
+
+export type GetPatientResponses = {
+    /**
+     * OK
+     */
+    200: PatientResponse;
+};
+
+export type GetPatientResponse = GetPatientResponses[keyof GetPatientResponses];

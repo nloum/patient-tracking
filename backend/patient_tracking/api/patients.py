@@ -6,8 +6,10 @@ from flask_openapi import APIBlueprint
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from patient_tracking.domain.patients import (
+    BloodType,
     PatientData,
     PatientStorageUnavailable,
+    get_patient,
     list_patients,
 )
 
@@ -18,14 +20,44 @@ STORAGE_UNAVAILABLE_MESSAGE = (
 )
 
 
+class PatientPath(BaseModel):
+    id: UUID
+
+
 class PatientQuery(BaseModel):
     cursor: UUID | None = None
     page_size: Annotated[int, Field(ge=1, le=100)] = 25
 
 
+class PatientContactInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str | None = None
+    phone: str | None = None
+
+
+class PatientAddress(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    line1: str | None = None
+    line2: str | None = None
+    city: str | None = None
+    region: str | None = None
+    postal_code: str | None = None
+    country: str | None = None
+
+
 class PatientOverview(BaseModel):
     last_visit: date | None = None
     status: str = ""
+
+
+class PatientProfile(PatientOverview):
+    blood_type: BloodType | None = None
+    allergies: list[str] = Field(default_factory=list)
+    conditions: list[str] = Field(default_factory=list)
+    contact_info: PatientContactInfo | None = None
+    address: PatientAddress | None = None
 
 
 class PatientSummary(PatientOverview):
@@ -58,6 +90,32 @@ class PatientSummary(PatientOverview):
         )
 
 
+class PatientResponse(PatientProfile, PatientSummary):
+    @classmethod
+    def from_patient(cls, row: PatientData) -> Self:
+        profile = row.profile
+        contact = PatientContactInfo(
+            email=profile.contact_email, phone=profile.contact_phone
+        )
+        address = PatientAddress(
+            line1=profile.address_line1,
+            line2=profile.address_line2,
+            city=profile.address_city,
+            region=profile.address_region,
+            postal_code=profile.address_postal_code,
+            country=profile.address_country,
+        )
+        summary = PatientSummary.from_patient(row)
+        return cls(
+            **summary.model_dump(exclude={"age"}),
+            blood_type=profile.blood_type,
+            allergies=profile.allergies,
+            conditions=profile.conditions,
+            contact_info=contact if contact.model_dump(exclude_none=True) else None,
+            address=address if address.model_dump(exclude_none=True) else None,
+        )
+
+
 class PatientPage(BaseModel):
     patients: list[PatientSummary]
     next_cursor: UUID | None
@@ -65,6 +123,13 @@ class PatientPage(BaseModel):
 
 class ErrorResponse(BaseModel):
     message: str
+
+
+def patient_not_found(patient_id: UUID):
+    return {
+        "message": f"No patient found for ID {patient_id}. Check the ID or "
+        "use GET /api/patients to find a patient."
+    }, 404
 
 
 @blueprint.get(
@@ -84,3 +149,21 @@ def patients(query: PatientQuery):
         next_cursor=next_cursor,
     )
     return page.model_dump(mode="json")
+
+
+@blueprint.get(
+    "/patients/<id>",
+    operation_id="getPatient",
+    responses={200: PatientResponse, 404: ErrorResponse, 503: ErrorResponse},
+)
+def patient(path: PatientPath):
+    """Get a patient's details by UUID."""
+    try:
+        row = get_patient(path.id)
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    if row is None:
+        return patient_not_found(path.id)
+
+    return PatientResponse.from_patient(row).model_dump(mode="json")

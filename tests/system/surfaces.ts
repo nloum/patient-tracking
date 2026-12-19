@@ -33,6 +33,12 @@ export function apiSurface(request: APIRequestContext) {
 
   return {
     listPatients,
+    async getPatient(id: string) {
+      const response = await request.get(
+        `/api/patients/${encodeURIComponent(id)}`,
+      );
+      return { status: response.status(), body: await response.json() };
+    },
     async expectInvalidPaginationRejected() {
       expect((await request.get('/api/patients?cursor=invalid')).status()).toBe(
         422,

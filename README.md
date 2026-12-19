@@ -61,6 +61,12 @@ Patients are ordered by ascending UUID. When another page exists,
 strictly after it. A null cursor marks the final page. Page sizes range from
 1 to 100 and default to 25.
 
+`GET /api/patients/{id}` also returns `blood_type`, `allergies`, `conditions`,
+`contact_info`, and `address`. The API calculates `age` in
+completed years from `birth_date`. An unspecified `status` is an empty string,
+allergies and conditions default to empty lists, and other missing profile
+fields default to null.
+
 ## Run the web app
 
 With the API running, open another terminal and run:

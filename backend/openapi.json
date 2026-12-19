@@ -115,6 +115,73 @@
         },
         "deprecated": false
       }
+    },
+    "/api/patients/{id}": {
+      "get": {
+        "tags": [
+          "default"
+        ],
+        "summary": "Get a patient's details by UUID.",
+        "operationId": "getPatient",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
     }
   },
   "components": {
@@ -228,6 +295,226 @@
             "type": "string"
           }
         }
+      },
+      "PatientResponse": {
+        "title": "PatientResponse",
+        "required": [
+          "last_visit",
+          "status",
+          "id",
+          "given_names",
+          "family_name",
+          "birth_date",
+          "blood_type",
+          "allergies",
+          "conditions",
+          "contact_info",
+          "address",
+          "age"
+        ],
+        "type": "object",
+        "properties": {
+          "last_visit": {
+            "title": "Last Visit",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string",
+            "default": ""
+          },
+          "id": {
+            "title": "Id",
+            "type": "string",
+            "format": "uuid"
+          },
+          "given_names": {
+            "title": "Given Names",
+            "type": "string"
+          },
+          "family_name": {
+            "title": "Family Name",
+            "type": "string"
+          },
+          "birth_date": {
+            "title": "Birth Date",
+            "type": "string",
+            "format": "date"
+          },
+          "blood_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BloodType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allergies": {
+            "title": "Allergies",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "conditions": {
+            "title": "Conditions",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contact_info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PatientContactInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PatientAddress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "age": {
+            "title": "Age",
+            "type": "integer",
+            "readOnly": true
+          }
+        }
+      },
+      "BloodType": {
+        "title": "BloodType",
+        "enum": [
+          "A+",
+          "A-",
+          "B+",
+          "B-",
+          "AB+",
+          "AB-",
+          "O+",
+          "O-"
+        ],
+        "type": "string"
+      },
+      "PatientAddress": {
+        "title": "PatientAddress",
+        "type": "object",
+        "properties": {
+          "line1": {
+            "title": "Line1",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line2": {
+            "title": "Line2",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "title": "City",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "region": {
+            "title": "Region",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postal_code": {
+            "title": "Postal Code",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "title": "Country",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PatientContactInfo": {
+        "title": "PatientContactInfo",
+        "type": "object",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "title": "Phone",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "ValidationErrorModel": {
         "title": "ValidationErrorModel",
