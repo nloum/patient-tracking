@@ -1,6 +1,14 @@
 api:
     cd backend && uv run --locked flask --app patient_tracking run
 
+alias dev := infra
+
+infra *compose_args: setup-local-env
+    docker compose up {{compose_args}}
+
+setup-local-env:
+    python3 backend/setup_local_env.py
+
 web: (install-npm "frontend")
     npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 

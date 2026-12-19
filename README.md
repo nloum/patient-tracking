@@ -2,7 +2,32 @@
 
 A Flask API and React web app for managing patient records. Use synthetic data in development and tests.
 
-Install Python 3.12 or later, uv, Node.js 24, npm, and just. Run the commands below from the repository root. Each `just` shortcut installs its locked dependencies as part of the command.
+Install Python 3.12 or later, uv, Node.js 24, npm, just, and Docker with the Compose plugin. Run the commands below from the repository root. Each `just` shortcut installs its locked dependencies as part of the command.
+
+## Run PostgreSQL
+
+Start Docker, then run these commands in their own terminal.
+
+```sh
+just setup-local-env
+docker compose up
+```
+
+Or run `just infra`. `just dev` is an alias for it.
+
+`just setup-local-env` creates an ignored `backend/.env` with a randomly
+generated local database password and owner-only permissions. If you prefer
+to configure it by hand, copy `backend/.env.example` to `backend/.env` and
+replace both occurrences of `replace_me` with the same URL-safe password.
+If you already have a PostgreSQL volume, use the password it was initialized
+with.
+
+Compose listens on `127.0.0.1:5432` and stores PostgreSQL data in a named
+volume. Run `just infra -d --wait` to start it in the background and
+`docker compose stop` to stop it while keeping its data. If port 5432 is in
+use, set `POSTGRES_PORT` when starting Compose. The setup command uses that
+port when creating `backend/.env`. If the file already exists, update the port
+in `DATABASE_URL` yourself.
 
 ## Run the API
 
@@ -41,7 +66,7 @@ To type-check and build the frontend after installing its dependencies, run `npm
 
 ## Apply database migrations
 
-Copy `backend/.env.example` to `backend/.env`. Set `DATABASE_URL` to the connection URL for your PostgreSQL database, then run:
+With PostgreSQL running and `backend/.env` configured, run:
 
 ```sh
 uv --directory backend sync --locked
