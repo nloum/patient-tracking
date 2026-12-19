@@ -7,3 +7,6 @@ web:
 codegen:
     cd backend && uv run --locked flask --app patient_tracking openapi --indent 2 --output openapi.json
     npm --prefix frontend run codegen
+
+migrate:
+    cd backend && uv run --locked --env-file .env alembic upgrade head
