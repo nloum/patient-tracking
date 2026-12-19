@@ -179,6 +179,61 @@
         "deprecated": false
       }
     },
+    "/api/patients/search": {
+      "post": {
+        "tags": [
+          "default"
+        ],
+        "summary": "Search names by substring and filter by status or visit presence.",
+        "operationId": "searchPatients",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientPage"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
+    },
     "/api/patients/{id}": {
       "get": {
         "tags": [
@@ -491,6 +546,52 @@
             "type": "string"
           }
         }
+      },
+      "PatientSearch": {
+        "title": "PatientSearch",
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "title": "Cursor",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page_size": {
+            "title": "Page Size",
+            "maximum": 100,
+            "minimum": 1.0,
+            "type": "integer",
+            "default": 25
+          },
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "default": ""
+          },
+          "status": {
+            "title": "Status",
+            "type": "string",
+            "default": ""
+          },
+          "visit": {
+            "title": "Visit",
+            "enum": [
+              "any",
+              "recorded",
+              "unrecorded"
+            ],
+            "type": "string",
+            "default": "any"
+          }
+        },
+        "additionalProperties": false
       },
       "PatientResponse": {
         "title": "PatientResponse",

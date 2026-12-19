@@ -4,6 +4,7 @@ from enum import StrEnum
 from functools import lru_cache
 from logging import getLogger
 from os import environ
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import (
@@ -15,6 +16,7 @@ from sqlalchemy import (
     Identity,
     Text,
     create_engine,
+    func,
     select,
     text,
 )
@@ -169,6 +171,13 @@ class PatientData:
         return cls(row.id, row.name, row.birth_date, row.profile)
 
 
+@dataclass(frozen=True)
+class PatientFilters:
+    name: str = ""
+    status: str = ""
+    visit: Literal["any", "recorded", "unrecorded"] = "any"
+
+
 class StorageUnavailable(Exception):
     pass
 
@@ -200,10 +209,25 @@ def get_by_id(patient_id: UUID) -> PatientData | None:
         raise StorageUnavailable from None
 
 
-def list_after(after: UUID | None, count: int) -> list[PatientData]:
+def list_after(
+    after: UUID | None, count: int, filters: PatientFilters
+) -> list[PatientData]:
     query = select(Patient).order_by(Patient.id).limit(count)
     if after is not None:
         query = query.where(Patient.id > after)
+    if filters.name:
+        display_name = func.concat_ws(
+            " ",
+            func.nullif(Patient.given_names, ""),
+            func.nullif(Patient.family_name, ""),
+        )
+        query = query.where(display_name.icontains(filters.name, autoescape=True))
+    if filters.status:
+        query = query.where(func.lower(Patient.status) == func.lower(filters.status))
+    if filters.visit == "recorded":
+        query = query.where(Patient.last_visit.is_not(None))
+    elif filters.visit == "unrecorded":
+        query = query.where(Patient.last_visit.is_(None))
 
     try:
         with session() as db:

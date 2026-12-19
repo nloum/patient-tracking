@@ -7,6 +7,7 @@ from patient_tracking.persistence import patients
 
 PatientData = patients.PatientData
 BloodType = patients.BloodType
+PatientFilters = patients.PatientFilters
 PatientName = patients.PatientName
 PatientProfileData = patients.PatientProfileData
 
@@ -89,10 +90,10 @@ def record_patient_deletion(event: PatientDeleted) -> bool:
 
 
 def list_patients(
-    after: UUID | None, page_size: int
+    after: UUID | None, page_size: int, filters: PatientFilters
 ) -> tuple[list[PatientData], UUID | None]:
     try:
-        rows = patients.list_after(after, page_size + 1)
+        rows = patients.list_after(after, page_size + 1, filters)
     except patients.StorageUnavailable:
         raise PatientStorageUnavailable from None
 

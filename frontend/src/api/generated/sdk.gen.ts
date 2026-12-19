@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreatePatientData, CreatePatientErrors, CreatePatientResponses, DeletePatientData, DeletePatientErrors, DeletePatientResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses, UpdatePatientData, UpdatePatientErrors, UpdatePatientResponses } from './types.gen';
+import type { CreatePatientData, CreatePatientErrors, CreatePatientResponses, DeletePatientData, DeletePatientErrors, DeletePatientResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses, SearchPatientsData, SearchPatientsErrors, SearchPatientsResponses, UpdatePatientData, UpdatePatientErrors, UpdatePatientResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -33,6 +33,18 @@ export const listPatients = <ThrowOnError extends boolean = false>(options?: Opt
  */
 export const createPatient = <ThrowOnError extends boolean = false>(options: Options<CreatePatientData, ThrowOnError>) => (options.client ?? client).post<CreatePatientResponses, CreatePatientErrors, ThrowOnError>({
     url: '/api/patients',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Search names by substring and filter by status or visit presence.
+ */
+export const searchPatients = <ThrowOnError extends boolean = false>(options: Options<SearchPatientsData, ThrowOnError>) => (options.client ?? client).post<SearchPatientsResponses, SearchPatientsErrors, ThrowOnError>({
+    url: '/api/patients/search',
     ...options,
     headers: {
         'Content-Type': 'application/json',

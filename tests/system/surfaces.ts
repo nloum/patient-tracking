@@ -108,6 +108,7 @@ export function apiSurface(request: APIRequestContext) {
 export function browserSurface(page: Page) {
   const table = page.getByTestId('patient-list');
   const next = page.getByRole('button', { name: 'Next', exact: true });
+  const filters = page.getByRole('search', { name: 'Filter patients' });
 
   return {
     async expectOnline() {
@@ -202,6 +203,20 @@ export function browserSurface(page: Page) {
         'Status',
       ]);
       await expect(table.getByRole('rowheader')).toHaveText(names);
+    },
+    async filterPatients({ name = '', status = '', visit = 'any' } = {}) {
+      await filters.getByLabel('Patient name').fill(name);
+      await filters.getByLabel('Status').fill(status);
+      await filters.getByLabel('Last visit').selectOption(visit);
+      await filters.getByRole('button', { name: 'Search' }).click();
+    },
+    async clearPatientFilters() {
+      await filters.getByRole('button', { name: 'Clear' }).click();
+    },
+    async expectNoMatchingPatients() {
+      await expect(
+        page.getByText('No patients match these filters.'),
+      ).toBeVisible();
     },
     async nextPatientPage() {
       await next.click();

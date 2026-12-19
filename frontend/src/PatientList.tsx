@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
-import { type PatientPage, listPatients } from './api/generated';
+import { type FormEvent, useEffect, useState } from 'react';
+import {
+  type PatientPage,
+  type PatientSearch,
+  searchPatients,
+} from './api/generated';
 import { formatPatientName } from './patient-display';
 
 const visitDate = new Intl.DateTimeFormat('en-US', {
@@ -14,6 +18,7 @@ type ListResult =
 
 export function PatientList() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [filters, setFilters] = useState<PatientSearch>({});
   const [result, setResult] = useState<ListResult>({ type: 'loading' });
 
   useEffect(() => {
@@ -21,8 +26,8 @@ export function PatientList() {
 
     async function loadPage() {
       try {
-        const { data } = await listPatients({
-          query: { cursor: cursors.at(-1) },
+        const { data } = await searchPatients({
+          body: { ...filters, cursor: cursors.at(-1) },
           signal: controller.signal,
           throwOnError: true,
         });
@@ -38,11 +43,23 @@ export function PatientList() {
 
     void loadPage();
     return () => controller.abort();
-  }, [cursors]);
+  }, [cursors, filters]);
 
   function goToPage(nextCursors: (string | null)[]) {
     setResult({ type: 'loading' });
     setCursors(nextCursors);
+  }
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const visit = fields.get('visit');
+    setFilters({
+      name: String(fields.get('name') ?? '').trim(),
+      status: String(fields.get('status') ?? '').trim(),
+      visit: visit === 'recorded' || visit === 'unrecorded' ? visit : 'any',
+    });
+    goToPage([null]);
   }
 
   const nextCursor = result.type === 'ready' ? result.page.next_cursor : null;
@@ -59,6 +76,37 @@ export function PatientList() {
           </p>
         )}
       </div>
+      <search aria-label="Filter patients">
+        <form
+          className="patient-filters"
+          onSubmit={applyFilters}
+          onReset={() => {
+            setFilters({});
+            goToPage([null]);
+          }}
+        >
+          <label>
+            Patient name
+            <input type="search" name="name" />
+          </label>
+          <label>
+            Status
+            <input type="text" name="status" />
+          </label>
+          <label>
+            Last visit
+            <select name="visit" defaultValue="any">
+              <option value="any">Any visit</option>
+              <option value="recorded">Visit recorded</option>
+              <option value="unrecorded">No visit recorded</option>
+            </select>
+          </label>
+          <div className="page-actions">
+            <button type="submit">Search</button>
+            <button type="reset">Clear</button>
+          </div>
+        </form>
+      </search>
       {result.type === 'loading' && (
         <p className="list-message" aria-live="polite">
           Loading patients…
@@ -72,7 +120,7 @@ export function PatientList() {
       )}
       {result.type === 'ready' &&
         (result.page.patients.length === 0 ? (
-          <p className="list-message">No patients on this page.</p>
+          <p className="list-message">No patients match these filters.</p>
         ) : (
           <table
             data-testid="patient-list"

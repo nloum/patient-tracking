@@ -61,6 +61,11 @@ test('creates, replaces, and deletes a patient', async ({ request, page }) => {
 
     const browser = browserSurface(page);
     await browser.openPatientList();
+    await browser.filterPatients({
+      status: initial.status.toUpperCase(),
+      visit: 'recorded',
+    });
+    await browser.expectPatientPage(['Avery Example']);
     await browser.expectPatientListEntry(
       'Avery Example',
       'Aug 17, 2024',

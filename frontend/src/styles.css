@@ -232,6 +232,36 @@ h1 {
   font-size: 0.84rem;
 }
 
+.patient-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.7rem 0.85rem;
+  padding: 0 clamp(0.75rem, 2vw, 1.45rem) 1rem;
+}
+
+.patient-filters label {
+  display: grid;
+  min-width: min(100%, 9rem);
+  flex: 1;
+  gap: 0.3rem;
+  color: var(--ink-muted);
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+
+.patient-filters input,
+.patient-filters select {
+  width: 100%;
+  min-height: 2.55rem;
+  padding-inline: 0.55rem;
+  border: 1px solid #b6cbc4;
+  border-radius: 0.45rem;
+  background: var(--surface);
+  color: #192d29;
+  font: inherit;
+}
+
 .list-message {
   margin: 0;
   padding: 1.6rem clamp(0.75rem, 2vw, 1.45rem);

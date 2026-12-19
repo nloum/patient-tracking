@@ -73,6 +73,32 @@ export type ErrorResponse = {
 };
 
 /**
+ * PatientSearch
+ */
+export type PatientSearch = {
+    /**
+     * Cursor
+     */
+    cursor?: string | null;
+    /**
+     * Page Size
+     */
+    page_size?: number;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Visit
+     */
+    visit?: 'any' | 'recorded' | 'unrecorded';
+};
+
+/**
  * PatientResponse
  */
 export type PatientResponse = {
@@ -427,6 +453,35 @@ export type CreatePatientResponses = {
 };
 
 export type CreatePatientResponse = CreatePatientResponses[keyof CreatePatientResponses];
+
+export type SearchPatientsData = {
+    body: PatientSearch;
+    path?: never;
+    query?: never;
+    url: '/api/patients/search';
+};
+
+export type SearchPatientsErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type SearchPatientsError = SearchPatientsErrors[keyof SearchPatientsErrors];
+
+export type SearchPatientsResponses = {
+    /**
+     * OK
+     */
+    200: PatientPage;
+};
+
+export type SearchPatientsResponse = SearchPatientsResponses[keyof SearchPatientsResponses];
 
 export type DeletePatientData = {
     body?: never;

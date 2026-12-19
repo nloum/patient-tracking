@@ -1,5 +1,5 @@
 from datetime import UTC, date, datetime
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
 from flask import url_for
@@ -21,6 +21,7 @@ from patient_tracking.domain.patients import (
     PatientCreationIntegrityError,
     PatientData,
     PatientDeleted,
+    PatientFilters,
     PatientName,
     PatientProfileData,
     PatientStorageUnavailable,
@@ -46,6 +47,14 @@ class PatientPath(BaseModel):
 class PatientQuery(BaseModel):
     cursor: UUID | None = None
     page_size: Annotated[int, Field(ge=1, le=100)] = 25
+
+
+class PatientSearch(PatientQuery):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True)] = ""
+    status: Annotated[str, StringConstraints(strip_whitespace=True)] = ""
+    visit: Literal["any", "recorded", "unrecorded"] = "any"
 
 
 class PatientContactInfo(BaseModel):
@@ -204,15 +213,9 @@ def patient_not_found(patient_id: UUID):
     }, 404
 
 
-@blueprint.get(
-    "/patients",
-    operation_id="listPatients",
-    responses={200: PatientPage, 503: ErrorResponse},
-)
-def patients(query: PatientQuery):
-    """List patients in UUID order. Pass next_cursor to fetch the next page."""
+def patient_page(query: PatientQuery, filters: PatientFilters):
     try:
-        rows, next_cursor = list_patients(query.cursor, query.page_size)
+        rows, next_cursor = list_patients(query.cursor, query.page_size, filters)
     except PatientStorageUnavailable:
         return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
 
@@ -221,6 +224,26 @@ def patients(query: PatientQuery):
         next_cursor=next_cursor,
     )
     return page.model_dump(mode="json")
+
+
+@blueprint.get(
+    "/patients",
+    operation_id="listPatients",
+    responses={200: PatientPage, 503: ErrorResponse},
+)
+def patients(query: PatientQuery):
+    """List patients in UUID order. Pass next_cursor to fetch the next page."""
+    return patient_page(query, PatientFilters())
+
+
+@blueprint.post(
+    "/patients/search",
+    operation_id="searchPatients",
+    responses={200: PatientPage, 503: ErrorResponse},
+)
+def search_patients(body: PatientSearch):
+    """Search names by substring and filter by status or visit presence."""
+    return patient_page(body, PatientFilters(body.name, body.status, body.visit))
 
 
 @blueprint.get(
