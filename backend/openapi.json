@@ -1,0 +1,118 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "Patient Tracking API",
+    "version": "1"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "default"
+        ],
+        "summary": "Report that the API process is responding.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "title": "HealthResponse",
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        }
+      },
+      "ValidationErrorModel": {
+        "title": "ValidationErrorModel",
+        "required": [
+          "type",
+          "loc",
+          "msg",
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "title": "Error Type",
+            "type": "string",
+            "description": "A computer-readable identifier of the error type."
+          },
+          "loc": {
+            "title": "Location",
+            "type": "array",
+            "items": {},
+            "description": "The error's location as a list."
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string",
+            "description": "A human readable explanation of the error."
+          },
+          "input": {
+            "title": "Input",
+            "description": "The input provided for validation."
+          },
+          "url": {
+            "title": "URL",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The URL to further information about the error."
+          },
+          "ctx": {
+            "title": "Error context",
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An optional object which contains values required to render the error message."
+          }
+        }
+      }
+    }
+  }
+}

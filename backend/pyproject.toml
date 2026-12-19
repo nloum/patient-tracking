@@ -1,0 +1,9 @@
+[project]
+name = "patient-tracking"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.1,<4",
+    "flask-openapi>=5,<6",
+    "pydantic>=2,<3",
+]
