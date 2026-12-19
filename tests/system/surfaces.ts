@@ -52,6 +52,19 @@ export function apiSurface(request: APIRequestContext) {
 
   return {
     listPatients,
+    async searchPatients(data: {
+      sort_by: 'name' | 'last_visit' | 'status';
+      name?: string;
+      descending?: boolean;
+      page_size?: number;
+      cursor?: unknown;
+    }) {
+      const response = await request.post('/api/patients/search', { data });
+      expect(response.ok()).toBe(true);
+      const result: { patients: PatientSummary[]; next_cursor: unknown } =
+        await response.json();
+      return result;
+    },
     async getPatient(id: string) {
       const response = await request.get(
         `/api/patients/${encodeURIComponent(id)}`,
@@ -197,12 +210,17 @@ export function browserSurface(page: Page) {
       ).toBe(true);
     },
     async expectPatientPage(names: string[]) {
-      await expect(table.getByRole('columnheader')).toHaveText([
-        'Name',
-        'Last visit',
-        'Status',
-      ]);
+      for (const name of ['Name', 'Last visit', 'Status']) {
+        await expect(
+          table.getByRole('columnheader', { name, exact: true }),
+        ).toBeVisible();
+      }
       await expect(table.getByRole('rowheader')).toHaveText(names);
+    },
+    async sortPatients(name: string, order: 'ascending' | 'descending') {
+      const column = table.getByRole('columnheader', { name, exact: true });
+      await column.getByRole('button', { name, exact: true }).click();
+      await expect(column).toHaveAttribute('aria-sort', order);
     },
     async filterPatients({ name = '', status = '', visit = 'any' } = {}) {
       await filters.getByLabel('Patient name').fill(name);

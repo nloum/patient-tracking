@@ -304,6 +304,23 @@ h1 {
   width: 43%;
 }
 
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sort-button span {
+  color: var(--brand);
+}
+
 .directory tbody tr:hover {
   background: #f8fbfa;
 }

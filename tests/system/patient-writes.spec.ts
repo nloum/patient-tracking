@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiSurface, browserSurface } from './surfaces';
+import { apiSurface, browserSurface, patientDisplayName } from './surfaces';
 
 const initial = {
   given_names: 'Avery',
@@ -72,6 +72,21 @@ test('creates, replaces, and deletes a patient', async ({ request, page }) => {
       initial.status,
     );
 
+    const order = {
+      sort_by: 'last_visit',
+      descending: true,
+      page_size: 1,
+    } as const;
+    const visited = await api.searchPatients(order);
+    expect(visited.patients.map((patient) => patient.id)).toEqual([id]);
+    expect(visited.next_cursor).not.toBeNull();
+    const unvisited = await api.searchPatients({
+      ...order,
+      cursor: visited.next_cursor,
+    });
+    expect(unvisited.patients).toHaveLength(1);
+    expect(unvisited.patients[0].last_visit).toBeNull();
+
     const updated = await api.updatePatient(id, replacement);
     expect(updated).toEqual({
       status: 200,
@@ -125,6 +140,63 @@ test('rejects invalid patient writes', async ({ request }) => {
   }
   expect((await api.updatePatient('not-a-uuid', replacement)).status).toBe(422);
   expect((await api.deletePatient('not-a-uuid')).status).toBe(422);
+});
+
+test('sorts names by family name then given names across cursor pages', async ({
+  request,
+}) => {
+  const api = apiSurface(request);
+  const names = [
+    { given_names: 'Zoe', family_name: 'A NameSortTest' },
+    { given_names: '  Ada  ', family_name: ' A NameSortTest ' },
+    { given_names: 'Aaron', family_name: 'Z NameSortTest' },
+    { family_name: 'M NameSortTest' },
+    { given_names: 'MononymNameSortTest' },
+  ];
+  const ids: string[] = [];
+  try {
+    for (const name of names) {
+      const created = await api.createPatient({
+        ...name,
+        birth_date: '1990-01-01',
+      });
+      expect(created.status).toBe(201);
+      ids.push(created.body.id);
+    }
+    expect((await api.getPatient(ids[1])).body).toMatchObject({
+      given_names: 'Ada',
+      family_name: 'A NameSortTest',
+    });
+    const ascending = [
+      'MononymNameSortTest',
+      'Ada A NameSortTest',
+      'Zoe A NameSortTest',
+      'M NameSortTest',
+      'Aaron Z NameSortTest',
+    ];
+    for (const descending of [false, true]) {
+      const expected = descending ? [...ascending].reverse() : ascending;
+      let cursor: unknown;
+      for (const [index, name] of expected.entries()) {
+        const page = await api.searchPatients({
+          name: 'NameSortTest',
+          sort_by: 'name',
+          descending,
+          page_size: 1,
+          cursor,
+        });
+        expect(page.patients.map(patientDisplayName)).toEqual([name]);
+        if (index < expected.length - 1) {
+          expect(page.next_cursor).not.toBeNull();
+        } else {
+          expect(page.next_cursor).toBeNull();
+        }
+        cursor = page.next_cursor;
+      }
+    }
+  } finally {
+    for (const id of ids) await api.deletePatient(id);
+  }
 });
 
 test('validates patient dates on create and update', async ({ request }) => {

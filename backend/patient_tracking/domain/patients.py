@@ -9,6 +9,8 @@ PatientData = patients.PatientData
 BloodType = patients.BloodType
 PatientFilters = patients.PatientFilters
 PatientName = patients.PatientName
+PatientSort = patients.PatientSort
+PatientSortField = patients.PatientSortField
 PatientProfileData = patients.PatientProfileData
 
 
@@ -90,10 +92,13 @@ def record_patient_deletion(event: PatientDeleted) -> bool:
 
 
 def list_patients(
-    after: UUID | None, page_size: int, filters: PatientFilters
+    after: UUID | None,
+    page_size: int,
+    filters: PatientFilters,
+    sort: PatientSort | None = None,
 ) -> tuple[list[PatientData], UUID | None]:
     try:
-        rows = patients.list_after(after, page_size + 1, filters)
+        rows = patients.list_after(after, page_size + 1, filters, sort)
     except patients.StorageUnavailable:
         raise PatientStorageUnavailable from None
 

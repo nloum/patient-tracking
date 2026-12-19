@@ -73,13 +73,53 @@ export type ErrorResponse = {
 };
 
 /**
+ * PatientSearchPage
+ */
+export type PatientSearchPage = {
+    /**
+     * Patients
+     */
+    patients: Array<PatientSummary>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | PatientSortCursor | null;
+};
+
+/**
+ * PatientSortCursor
+ */
+export type PatientSortCursor = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Field
+     */
+    field: 'name' | 'last_visit' | 'status';
+    /**
+     * Descending
+     */
+    descending: boolean;
+    /**
+     * Value
+     */
+    value: string | null;
+    /**
+     * Given Names
+     */
+    given_names?: string | null;
+};
+
+/**
  * PatientSearch
  */
 export type PatientSearch = {
     /**
      * Cursor
      */
-    cursor?: string | null;
+    cursor?: string | PatientSortCursor | null;
     /**
      * Page Size
      */
@@ -96,6 +136,14 @@ export type PatientSearch = {
      * Visit
      */
     visit?: 'any' | 'recorded' | 'unrecorded';
+    /**
+     * Sort By
+     */
+    sort_by?: 'name' | 'last_visit' | 'status' | null;
+    /**
+     * Descending
+     */
+    descending?: boolean;
 };
 
 /**
@@ -318,6 +366,20 @@ export type PatientSummaryWritable = {
 };
 
 /**
+ * PatientSearchPage
+ */
+export type PatientSearchPageWritable = {
+    /**
+     * Patients
+     */
+    patients: Array<PatientSummaryWritable>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | PatientSortCursor | null;
+};
+
+/**
  * PatientResponse
  */
 export type PatientResponseWritable = {
@@ -478,7 +540,7 @@ export type SearchPatientsResponses = {
     /**
      * OK
      */
-    200: PatientPage;
+    200: PatientSearchPage;
 };
 
 export type SearchPatientsResponse = SearchPatientsResponses[keyof SearchPatientsResponses];

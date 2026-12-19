@@ -12,6 +12,7 @@ from pydantic import (
     ValidationInfo,
     computed_field,
     field_validator,
+    model_validator,
 )
 
 from patient_tracking.domain.patients import (
@@ -24,6 +25,8 @@ from patient_tracking.domain.patients import (
     PatientFilters,
     PatientName,
     PatientProfileData,
+    PatientSort,
+    PatientSortField,
     PatientStorageUnavailable,
     PatientUpdated,
     get_patient,
@@ -49,12 +52,53 @@ class PatientQuery(BaseModel):
     page_size: Annotated[int, Field(ge=1, le=100)] = 25
 
 
+class PatientSortCursor(BaseModel):
+    id: UUID
+    field: PatientSortField
+    descending: bool
+    value: str | None
+    given_names: str | None = None
+
+    def sort_value(self) -> str | date | None:
+        if self.field == "last_visit":
+            return date.fromisoformat(self.value) if self.value is not None else None
+        if self.value is None:
+            raise ValueError(
+                "The cursor is missing a sort value. Start again on the first page."
+            )
+        if self.field == "name" and self.given_names is None:
+            raise ValueError(
+                "The name cursor is incomplete. Start again on the first page."
+            )
+        return self.value
+
+
 class PatientSearch(PatientQuery):
     model_config = ConfigDict(extra="forbid")
 
+    cursor: UUID | PatientSortCursor | None = None
     name: Annotated[str, StringConstraints(strip_whitespace=True)] = ""
     status: Annotated[str, StringConstraints(strip_whitespace=True)] = ""
     visit: Literal["any", "recorded", "unrecorded"] = "any"
+    sort_by: PatientSortField | None = None
+    descending: bool = False
+
+    @model_validator(mode="after")
+    def validate_cursor(self) -> Self:
+        if self.cursor is None:
+            return self
+        if isinstance(self.cursor, PatientSortCursor):
+            if (self.sort_by, self.descending) == (
+                self.cursor.field,
+                self.cursor.descending,
+            ):
+                self.cursor.sort_value()
+                return self
+        elif self.sort_by is None:
+            return self
+        raise ValueError(
+            "The cursor does not match the current sort. Start again on the first page."
+        )
 
 
 class PatientContactInfo(BaseModel):
@@ -190,6 +234,10 @@ class PatientPage(BaseModel):
     next_cursor: UUID | None
 
 
+class PatientSearchPage(PatientPage):
+    next_cursor: UUID | PatientSortCursor | None
+
+
 class ErrorResponse(BaseModel):
     message: str
 
@@ -213,17 +261,43 @@ def patient_not_found(patient_id: UUID):
     }, 404
 
 
-def patient_page(query: PatientQuery, filters: PatientFilters):
+def patient_page(
+    cursor: UUID | None,
+    page_size: int,
+    filters: PatientFilters,
+    sort: PatientSort | None = None,
+):
     try:
-        rows, next_cursor = list_patients(query.cursor, query.page_size, filters)
+        rows, next_cursor = list_patients(cursor, page_size, filters, sort)
     except PatientStorageUnavailable:
         return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
 
-    page = PatientPage(
-        patients=[PatientSummary.from_patient(row) for row in rows],
-        next_cursor=next_cursor,
+    summaries = [PatientSummary.from_patient(row) for row in rows]
+    if sort is not None and next_cursor is not None:
+        last = summaries[-1]
+        given_names = None
+        if sort.field == "last_visit":
+            value = last.last_visit.isoformat() if last.last_visit is not None else None
+        elif sort.field == "name":
+            name = rows[-1].name
+            value = name.family_name
+            given_names = name.given_names
+        else:
+            value = last.status
+        cursor = PatientSortCursor(
+            id=next_cursor,
+            field=sort.field,
+            descending=sort.descending,
+            value=value,
+            given_names=given_names,
+        )
+        return PatientSearchPage(patients=summaries, next_cursor=cursor).model_dump(
+            mode="json"
+        )
+
+    return PatientPage(patients=summaries, next_cursor=next_cursor).model_dump(
+        mode="json"
     )
-    return page.model_dump(mode="json")
 
 
 @blueprint.get(
@@ -233,17 +307,36 @@ def patient_page(query: PatientQuery, filters: PatientFilters):
 )
 def patients(query: PatientQuery):
     """List patients in UUID order. Pass next_cursor to fetch the next page."""
-    return patient_page(query, PatientFilters())
+    return patient_page(query.cursor, query.page_size, PatientFilters())
 
 
 @blueprint.post(
     "/patients/search",
     operation_id="searchPatients",
-    responses={200: PatientPage, 503: ErrorResponse},
+    responses={200: PatientSearchPage, 503: ErrorResponse},
 )
 def search_patients(body: PatientSearch):
-    """Search names by substring and filter by status or visit presence."""
-    return patient_page(body, PatientFilters(body.name, body.status, body.visit))
+    """Search and filter patients, with optional ordering by a visible field."""
+    cursor = body.cursor
+    if isinstance(cursor, PatientSortCursor):
+        after = cursor.id
+        after_value = cursor.sort_value()
+    else:
+        after = cursor
+        after_value = None
+    sort = (
+        PatientSort(
+            body.sort_by,
+            body.descending,
+            after_value,
+            cursor.given_names if isinstance(cursor, PatientSortCursor) else None,
+        )
+        if body.sort_by is not None
+        else None
+    )
+    return patient_page(
+        after, body.page_size, PatientFilters(body.name, body.status, body.visit), sort
+    )
 
 
 @blueprint.get(

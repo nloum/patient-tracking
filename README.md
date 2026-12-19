@@ -63,7 +63,9 @@ strictly after it. A null cursor marks the final page. Page sizes range from
 
 `GET /api/patients/{id}` also returns `blood_type`, `allergies`, `conditions`,
 `contact_info`, and `address`. Send `birth_date` and at least one of
-`given_names` or `family_name` on create or replace, with any of these profile fields. The API calculates `age` in
+`given_names` or `family_name` on create or replace, with any of these profile
+fields. The web app combines the components for display. Sorting by name orders
+patients by family name and then by given names. The API calculates `age` in
 completed years from `birth_date`. An unspecified `status` is an empty string,
 allergies and conditions default to empty lists, and other missing profile
 fields default to null. A PUT replaces the full profile.

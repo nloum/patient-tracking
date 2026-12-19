@@ -184,7 +184,7 @@
         "tags": [
           "default"
         ],
-        "summary": "Search names by substring and filter by status or visit presence.",
+        "summary": "Search and filter patients, with optional ordering by a visible field.",
         "operationId": "searchPatients",
         "requestBody": {
           "content": {
@@ -202,7 +202,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PatientPage"
+                  "$ref": "#/components/schemas/PatientSearchPage"
                 }
               }
             }
@@ -547,6 +547,90 @@
           }
         }
       },
+      "PatientSearchPage": {
+        "title": "PatientSearchPage",
+        "required": [
+          "patients",
+          "next_cursor"
+        ],
+        "type": "object",
+        "properties": {
+          "patients": {
+            "title": "Patients",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientSummary"
+            }
+          },
+          "next_cursor": {
+            "title": "Next Cursor",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "$ref": "#/components/schemas/PatientSortCursor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PatientSortCursor": {
+        "title": "PatientSortCursor",
+        "required": [
+          "id",
+          "field",
+          "descending",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string",
+            "format": "uuid"
+          },
+          "field": {
+            "title": "Field",
+            "enum": [
+              "name",
+              "last_visit",
+              "status"
+            ],
+            "type": "string"
+          },
+          "descending": {
+            "title": "Descending",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "given_names": {
+            "title": "Given Names",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "PatientSearch": {
         "title": "PatientSearch",
         "type": "object",
@@ -557,6 +641,9 @@
               {
                 "type": "string",
                 "format": "uuid"
+              },
+              {
+                "$ref": "#/components/schemas/PatientSortCursor"
               },
               {
                 "type": "null"
@@ -589,6 +676,27 @@
             ],
             "type": "string",
             "default": "any"
+          },
+          "sort_by": {
+            "title": "Sort By",
+            "anyOf": [
+              {
+                "enum": [
+                  "name",
+                  "last_visit",
+                  "status"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "descending": {
+            "title": "Descending",
+            "type": "boolean",
+            "default": false
           }
         },
         "additionalProperties": false

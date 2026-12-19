@@ -1,6 +1,46 @@
 import { test } from '@playwright/test';
 import { apiSurface, browserSurface, patientDisplayName } from './surfaces';
 
+test('sorts the complete list in either direction across page boundaries', async ({
+  page,
+  request,
+}) => {
+  const browser = browserSurface(page);
+  const api = apiSurface(request);
+  const { patients } = await api.listPatients(100);
+  const { patients: ascending } = await api.searchPatients({
+    sort_by: 'name',
+    page_size: 100,
+  });
+  const { patients: descending } = await api.searchPatients({
+    sort_by: 'name',
+    descending: true,
+    page_size: 100,
+  });
+
+  await browser.openPatientList();
+  await browser.sortPatients('Name', 'ascending');
+  await browser.expectPatientPage(
+    ascending.slice(0, 25).map(patientDisplayName),
+  );
+  await browser.nextPatientPage();
+  await browser.expectPatientPage(
+    ascending.slice(25, 50).map(patientDisplayName),
+  );
+  await browser.sortPatients('Name', 'descending');
+  await browser.expectPatientPage(
+    descending.slice(0, 25).map(patientDisplayName),
+  );
+  await browser.sortPatients('Status', 'ascending');
+  await browser.expectPatientPage(
+    patients.slice(0, 25).map(patientDisplayName),
+  );
+  await browser.nextPatientPage();
+  await browser.expectPatientPage(
+    patients.slice(25, 50).map(patientDisplayName),
+  );
+});
+
 test('searches all patients by name and filters by visit presence', async ({
   page,
   request,

@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import {
-  type PatientPage,
   type PatientSearch,
+  type PatientSearchPage,
   searchPatients,
 } from './api/generated';
 import { formatPatientName } from './patient-display';
@@ -11,14 +11,26 @@ const visitDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
+const columns = [
+  ['name', 'Name'],
+  ['last_visit', 'Last visit'],
+  ['status', 'Status'],
+] as const;
+
+type Cursor = NonNullable<PatientSearch['cursor']> | null;
+type SortField = NonNullable<PatientSearch['sort_by']>;
+
 type ListResult =
   | { type: 'loading' }
   | { type: 'error' }
-  | { type: 'ready'; page: PatientPage };
+  | { type: 'ready'; page: PatientSearchPage };
 
 export function PatientList() {
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [cursors, setCursors] = useState<Cursor[]>([null]);
   const [filters, setFilters] = useState<PatientSearch>({});
+  const [sort, setSort] = useState<
+    Pick<PatientSearch, 'sort_by' | 'descending'>
+  >({});
   const [result, setResult] = useState<ListResult>({ type: 'loading' });
 
   useEffect(() => {
@@ -27,7 +39,7 @@ export function PatientList() {
     async function loadPage() {
       try {
         const { data } = await searchPatients({
-          body: { ...filters, cursor: cursors.at(-1) },
+          body: { ...filters, ...sort, cursor: cursors.at(-1) },
           signal: controller.signal,
           throwOnError: true,
         });
@@ -43,11 +55,19 @@ export function PatientList() {
 
     void loadPage();
     return () => controller.abort();
-  }, [cursors, filters]);
+  }, [cursors, filters, sort]);
 
-  function goToPage(nextCursors: (string | null)[]) {
+  function goToPage(nextCursors: Cursor[]) {
     setResult({ type: 'loading' });
     setCursors(nextCursors);
+  }
+
+  function sortPatients(field: SortField) {
+    setSort({
+      sort_by: field,
+      descending: sort.sort_by === field && !sort.descending,
+    });
+    goToPage([null]);
   }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
@@ -128,9 +148,32 @@ export function PatientList() {
           >
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Last visit</th>
-                <th scope="col">Status</th>
+                {columns.map(([field, label]) => {
+                  const order =
+                    sort.sort_by === field
+                      ? sort.descending
+                        ? 'descending'
+                        : 'ascending'
+                      : undefined;
+                  return (
+                    <th key={field} scope="col" aria-sort={order}>
+                      <button
+                        type="button"
+                        className="sort-button"
+                        onClick={() => sortPatients(field)}
+                      >
+                        {label}
+                        <span aria-hidden="true">
+                          {order === 'ascending'
+                            ? '↑'
+                            : order === 'descending'
+                              ? '↓'
+                              : '↕'}
+                        </span>
+                      </button>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>

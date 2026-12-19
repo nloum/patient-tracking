@@ -41,7 +41,7 @@ export const createPatient = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
- * Search names by substring and filter by status or visit presence.
+ * Search and filter patients, with optional ordering by a visible field.
  */
 export const searchPatients = <ThrowOnError extends boolean = false>(options: Options<SearchPatientsData, ThrowOnError>) => (options.client ?? client).post<SearchPatientsResponses, SearchPatientsErrors, ThrowOnError>({
     url: '/api/patients/search',

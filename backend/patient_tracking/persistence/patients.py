@@ -17,8 +17,10 @@ from sqlalchemy import (
     Text,
     create_engine,
     func,
+    or_,
     select,
     text,
+    tuple_,
 )
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Mapped, Session, composite, declared_attr, mapped_column
@@ -26,8 +28,6 @@ from sqlalchemy.orm import Mapped, Session, composite, declared_attr, mapped_col
 from . import Base
 
 logger = getLogger(__name__)
-
-
 VALID_NAME = """(
     (given_names <> '' OR family_name <> '')
     AND given_names !~ '^[[:space:]]|[[:space:]]$'
@@ -178,6 +178,17 @@ class PatientFilters:
     visit: Literal["any", "recorded", "unrecorded"] = "any"
 
 
+PatientSortField = Literal["name", "last_visit", "status"]
+
+
+@dataclass(frozen=True)
+class PatientSort:
+    field: PatientSortField
+    descending: bool
+    after_value: str | date | None
+    after_given_names: str | None = None
+
+
 class StorageUnavailable(Exception):
     pass
 
@@ -210,11 +221,52 @@ def get_by_id(patient_id: UUID) -> PatientData | None:
 
 
 def list_after(
-    after: UUID | None, count: int, filters: PatientFilters
+    after: UUID | None,
+    count: int,
+    filters: PatientFilters,
+    sort: PatientSort | None = None,
 ) -> list[PatientData]:
-    query = select(Patient).order_by(Patient.id).limit(count)
-    if after is not None:
+    query = select(Patient).limit(count)
+    if sort is not None and sort.field == "name":
+        family = func.lower(Patient.family_name)
+        given = func.lower(Patient.given_names)
+        query = (
+            query.order_by(family.desc(), given.desc())
+            if sort.descending
+            else query.order_by(family.asc(), given.asc())
+        )
+        if after is not None:
+            key = tuple_(family, given)
+            anchor = tuple_(
+                func.lower(sort.after_value), func.lower(sort.after_given_names)
+            )
+            beyond = key < anchor if sort.descending else key > anchor
+            query = query.where(or_(beyond, (key == anchor) & (Patient.id > after)))
+    elif sort is not None:
+        if sort.field == "last_visit":
+            column = Patient.last_visit
+            anchor = sort.after_value
+        else:
+            column = func.lower(Patient.status)
+            anchor = func.lower(sort.after_value)
+
+        order = column.desc() if sort.descending else column.asc()
+        query = query.order_by(order.nulls_last())
+        if after is not None:
+            if sort.after_value is None:
+                query = query.where(column.is_(None), Patient.id > after)
+            else:
+                beyond = column < anchor if sort.descending else column > anchor
+                query = query.where(
+                    or_(
+                        beyond,
+                        (column == anchor) & (Patient.id > after),
+                        column.is_(None),
+                    )
+                )
+    elif after is not None:
         query = query.where(Patient.id > after)
+    query = query.order_by(Patient.id)
     if filters.name:
         display_name = func.concat_ws(
             " ",
