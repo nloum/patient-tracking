@@ -808,3 +808,11 @@ h1 {
   padding: 0;
   border: 0;
 }
+
+.demo-warning {
+  margin: 0 0 1rem;
+  padding: 0.65rem 1rem;
+  color: #643b06;
+  background: #fff5da;
+  border-left: 4px solid #b87519;
+}

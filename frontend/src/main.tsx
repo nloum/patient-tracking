@@ -96,6 +96,10 @@ function App() {
         </aside>
         <main id="main" tabIndex={-1}>
           <div className="workspace">
+            <p className="demo-warning">
+              <strong>Unauthenticated demo.</strong> Do not enter real patient
+              data. Notes may be sent to OpenAI.
+            </p>
             {patientId ? (
               <PatientDetails id={patientId} />
             ) : showingPatients ? (

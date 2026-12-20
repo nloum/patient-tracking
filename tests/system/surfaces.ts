@@ -173,6 +173,9 @@ export function browserSurface(page: Page) {
     async expectOnline() {
       await page.goto('/');
       await expect(page.getByRole('status')).toHaveText('API is online');
+      await expect(
+        page.getByText(/Unauthenticated demo.*Do not enter real patient data/),
+      ).toBeVisible();
     },
     async expectDashboardNavigation() {
       const main = page.getByRole('main');

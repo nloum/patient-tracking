@@ -148,3 +148,8 @@ npm --prefix tests/system test
 Or you can run `just test-system`. Set `SYSTEM_BASE_URL` to target another running implementation that serves the UI and API on the same origin.
 
 See the [developer environment notes](docs/developers/developer-environment.md) for generated-client conflicts, creating migration revisions, and the system-test adapters.
+
+## Demo data and clinical dates
+
+This demo has no authentication. Use synthetic patients only. Opening a chart
+can send its note text to OpenAI for summarization.
