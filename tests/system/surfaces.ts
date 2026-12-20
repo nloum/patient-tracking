@@ -161,6 +161,8 @@ export function browserSurface(page: Page) {
   const table = page.getByTestId('patient-list');
   const dialog = page.getByRole('dialog');
   const main = page.getByRole('main');
+  const notes = main.getByTestId('patient-notes');
+  const noteForm = notes.getByRole('form', { name: 'Add a note' });
   const pagination = page.getByRole('navigation', {
     name: 'Patient list pages',
   });
@@ -241,6 +243,49 @@ export function browserSurface(page: Page) {
       await refresh.click();
       await expect(refresh).toBeEnabled();
       await expect(summary.getByText(note, { exact: false })).toBeVisible();
+    },
+    async openPatientNotes(id: string) {
+      await page.goto(`/patients/${encodeURIComponent(id)}/`);
+      await expect(notes).toBeVisible();
+    },
+    async expectNoPatientNotes() {
+      await expect(notes.getByText('No notes yet.')).toBeVisible();
+    },
+    async enterPatientNote(content: string, localDateTime: string) {
+      await noteForm.getByLabel('Note text').fill(content);
+      await noteForm.getByLabel('Date and time (local)').fill(localDateTime);
+    },
+    async submitPatientNote() {
+      await noteForm.getByRole('button', { name: 'Add note' }).click();
+    },
+    async expectPatientNoteError(message: string) {
+      await expect(noteForm.getByRole('alert')).toContainText(message);
+    },
+    async expectPatientNote(content: string, timestamp: string) {
+      const entry = notes.getByRole('listitem').filter({ hasText: content });
+      await expect(entry.getByText(content, { exact: true })).toBeVisible();
+      const time = entry.locator('time');
+      await expect(time).toBeVisible();
+      await expect(time).toHaveAttribute('datetime', timestamp);
+      await expect(time).toContainText('2024');
+    },
+    async choosePatientNoteDeletion(content: string, confirm: boolean) {
+      const prompt = page.waitForEvent('dialog').then(async (dialog) => {
+        const type = dialog.type();
+        const message = dialog.message();
+        if (confirm) await dialog.accept();
+        else await dialog.dismiss();
+        return { type, message };
+      });
+      await notes
+        .getByRole('listitem')
+        .filter({ hasText: content })
+        .getByRole('button', { name: 'Delete note' })
+        .click();
+      expect(await prompt).toEqual({
+        type: 'confirm',
+        message: 'Delete this note? This cannot be undone.',
+      });
     },
     async expectPatientListRetry(message: string) {
       await page.route('**/api/patients/search', (route) => route.abort(), {

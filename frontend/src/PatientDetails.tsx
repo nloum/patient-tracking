@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { type PatientResponse, getPatient } from './api/generated';
 import { PatientClinicalSummary } from './PatientClinicalSummary';
 import { PatientForm } from './PatientForm';
+import { PatientNotes } from './PatientNotes';
 import {
   formatPatientDate,
   formatPatientName,
@@ -207,6 +208,7 @@ export function PatientDetails({ id }: { id: string }) {
           </section>
         </div>
       )}
+      {patient && <PatientNotes key={patient.id} patientId={patient.id} />}
       {patient && (
         <PatientClinicalSummary key={patient.id} patientId={patient.id} />
       )}

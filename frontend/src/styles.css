@@ -716,3 +716,62 @@ h1 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.patient-notes {
+  margin-block-start: 1rem;
+}
+
+.patient-notes > .save-error {
+  margin-block-start: 0.75rem;
+}
+
+.patient-notes-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.patient-notes-list li {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.patient-note-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.patient-note-heading time {
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+}
+
+.patient-notes-list p {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.patient-note-form {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.patient-note-form h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.patient-note-form fieldset {
+  min-inline-size: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
