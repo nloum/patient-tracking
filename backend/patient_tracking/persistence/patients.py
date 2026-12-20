@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -155,6 +156,16 @@ class PatientNote(Base):
     )
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     content: Mapped[str] = mapped_column(Text)
+
+
+class PatientSummaryCache(Base):
+    __tablename__ = "patient_summary_cache"
+
+    patient_id: Mapped[UUID] = mapped_column(
+        ForeignKey("patients.id", ondelete="CASCADE"), primary_key=True
+    )
+    model: Mapped[str] = mapped_column(Text)
+    narrative: Mapped[str] = mapped_column(Text)
 
 
 class PatientCreatedRecord(PatientColumns, Base):
@@ -394,6 +405,7 @@ def insert_note(patient_id: UUID, note: PatientNoteData) -> bool:
                     content=note.content,
                 )
             )
+            invalidate_summary(db, patient_id)
             return True
     except SQLAlchemyError as error:
         logger.error(
@@ -433,6 +445,66 @@ def delete_note(patient_id: UUID, note_id: UUID) -> bool:
     )
     try:
         with session() as db, db.begin():
-            return db.scalar(statement) is not None
+            if db.get(Patient, patient_id, with_for_update=True) is None:
+                return False
+            if db.scalar(statement) is None:
+                return False
+            invalidate_summary(db, patient_id)
+            return True
     except SQLAlchemyError:
         raise StorageUnavailable from None
+
+
+def invalidate_summary(db: Session, patient_id: UUID) -> None:
+    db.execute(
+        delete(PatientSummaryCache).where(PatientSummaryCache.patient_id == patient_id)
+    )
+
+
+def get_or_generate_summary(
+    patient_id: UUID,
+    cache_model: str,
+    generate: Callable[[list[PatientNoteData]], str],
+) -> tuple[PatientData, str | None] | None:
+    snapshot = None
+    narrative = None
+    try:
+        for attempt in range(3):
+            with session() as db, db.begin():
+                patient = db.get(Patient, patient_id, with_for_update=True)
+                if patient is None:
+                    return None
+                data = PatientData.from_projection(patient)
+                cached = db.get(PatientSummaryCache, patient_id)
+                if cached is not None and cached.model == cache_model:
+                    return data, cached.narrative
+                rows = db.scalars(
+                    select(PatientNote)
+                    .where(PatientNote.patient_id == patient_id)
+                    .order_by(PatientNote.timestamp, PatientNote.id)
+                )
+                notes = [
+                    PatientNoteData(row.id, row.timestamp, row.content) for row in rows
+                ]
+                if not notes:
+                    return data, None
+                # Only publish a result for the exact notes we sent to the provider.
+                if snapshot == notes:
+                    db.merge(
+                        PatientSummaryCache(
+                            patient_id=patient_id,
+                            model=cache_model,
+                            narrative=narrative,
+                        )
+                    )
+                    return data, narrative
+            if attempt < 2:
+                snapshot = notes
+                narrative = generate(notes)
+        raise SummaryNotesChanged
+    except SQLAlchemyError:
+        raise StorageUnavailable from None
+
+
+class SummaryNotesChanged(Exception):
+    pass

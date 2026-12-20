@@ -328,6 +328,37 @@ export type PatientNotesResponse = {
 };
 
 /**
+ * PatientClinicalSummary
+ */
+export type PatientClinicalSummary = {
+    /**
+     * Given Names
+     */
+    given_names: string;
+    /**
+     * Family Name
+     */
+    family_name: string;
+    /**
+     * Age
+     */
+    age: number;
+    blood_type: BloodType | null;
+    /**
+     * Conditions
+     */
+    conditions: Array<string>;
+    /**
+     * Allergies
+     */
+    allergies: Array<string>;
+    /**
+     * Narrative
+     */
+    narrative: string | null;
+};
+
+/**
  * ValidationErrorModel
  */
 export type ValidationErrorModel = {
@@ -826,3 +857,45 @@ export type DeletePatientNoteResponses = {
 };
 
 export type DeletePatientNoteResponse = DeletePatientNoteResponses[keyof DeletePatientNoteResponses];
+
+export type GetPatientSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/patients/{id}/summary';
+};
+
+export type GetPatientSummaryErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Bad Gateway
+     */
+    502: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetPatientSummaryError = GetPatientSummaryErrors[keyof GetPatientSummaryErrors];
+
+export type GetPatientSummaryResponses = {
+    /**
+     * OK
+     */
+    200: PatientClinicalSummary;
+};
+
+export type GetPatientSummaryResponse = GetPatientSummaryResponses[keyof GetPatientSummaryResponses];

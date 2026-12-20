@@ -40,6 +40,11 @@ from patient_tracking.domain.patients import (
     record_patient_deletion,
     record_patient_update,
 )
+from patient_tracking.domain.summaries import (
+    SummaryConfigurationMissing,
+    SummaryGenerationUnavailable,
+    patient_summary,
+)
 
 blueprint = APIBlueprint("patients", __name__, url_prefix="/api")
 STORAGE_UNAVAILABLE_MESSAGE = (
@@ -514,3 +519,55 @@ def delete_note(path: PatientNotePath):
             f"Check the IDs or use GET /api/patients/{path.id}/notes to find a note."
         }, 404
     return "", 204
+
+
+class PatientClinicalSummary(BaseModel):
+    given_names: str
+    family_name: str
+    age: int
+    blood_type: BloodType | None
+    conditions: list[str]
+    allergies: list[str]
+    narrative: str | None
+
+
+@blueprint.get(
+    "/patients/<id>/summary",
+    operation_id="getPatientSummary",
+    responses={
+        200: PatientClinicalSummary,
+        404: ErrorResponse,
+        502: ErrorResponse,
+        503: ErrorResponse,
+    },
+)
+def get_summary(path: PatientPath):
+    """Get patient identifiers, charted clinical information, and a generated note narrative."""
+    try:
+        first = patient_summary(path.id)
+    except SummaryConfigurationMissing:
+        return {
+            "message": "Summary generation needs an OpenAI API key. Set OPENAI_API_KEY "
+            "in backend/.env and restart the API."
+        }, 503
+    except SummaryGenerationUnavailable:
+        return {
+            "message": "Could not generate the summary. Try again in a moment."
+        }, 502
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    if first is None:
+        return patient_not_found(path.id)
+    patient, narrative = first
+    overview = PatientSummary.from_patient(patient)
+    summary = PatientClinicalSummary(
+        given_names=overview.given_names,
+        family_name=overview.family_name,
+        age=overview.age,
+        blood_type=patient.profile.blood_type,
+        conditions=patient.profile.conditions,
+        allergies=patient.profile.allergies,
+        narrative=narrative,
+    )
+    return summary.model_dump(mode="json"), 200, {"Cache-Control": "no-store"}

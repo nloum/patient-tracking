@@ -92,6 +92,24 @@ export function apiSurface(request: APIRequestContext) {
       );
       return { status: response.status(), body: await response.json() };
     },
+    async waitForGeneration() {
+      await expect
+        .poll(async () =>
+          (
+            await request.get(`${process.env.OPENAI_BASE_URL}/pending`)
+          ).status(),
+        )
+        .toBe(200);
+    },
+    async releaseGeneration() {
+      await request.post(`${process.env.OPENAI_BASE_URL}/release`);
+    },
+    async getPatientSummary(id: string) {
+      const response = await request.get(
+        `/api/patients/${encodeURIComponent(id)}/summary`,
+      );
+      return { status: response.status(), body: await response.json() };
+    },
     async createPatient(data: Partial<PatientWrite>) {
       const response = await request.post('/api/patients', { data });
       return {

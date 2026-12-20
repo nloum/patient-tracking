@@ -12,8 +12,8 @@ snapshot=$(mktemp -d)
 cleanup() {
   if [[ -n ${web_pid:-} ]]; then kill "$web_pid" 2>/dev/null || true; fi
   if [[ -n ${api_pid:-} ]]; then kill "$api_pid" 2>/dev/null || true; fi
-  wait 2>/dev/null || true
   if declare -F stop_system_postgres >/dev/null; then stop_system_postgres || true; fi
+  wait 2>/dev/null || true
   rm -rf "$snapshot"
 }
 trap cleanup EXIT

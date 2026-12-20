@@ -465,6 +465,103 @@ test('creates, lists, and deletes notes scoped to a patient', async ({
   }
 });
 
+test('summarizes patient notes and regenerates only when the notes change', async ({
+  request,
+}) => {
+  const api = apiSurface(request);
+  const absentId = '00000000-0000-0000-0000-000000000000';
+  const created = await api.createPatient(initial);
+  expect(created.status).toBe(201);
+  const { id } = created.body;
+  const timestamp = '2024-09-10T09:00:00Z';
+  const chart = {
+    given_names: initial.given_names,
+    family_name: initial.family_name,
+    age: ageInYears(initial.birth_date),
+    blood_type: initial.blood_type,
+    conditions: initial.conditions,
+    allergies: initial.allergies,
+  };
+
+  try {
+    expect((await api.getPatientSummary(absentId)).status).toBe(404);
+    expect(await api.getPatientSummary(id)).toEqual({
+      status: 200,
+      body: { ...chart, narrative: null },
+    });
+    expect(
+      (
+        await api.createPatientNote(id, {
+          timestamp,
+          content: 'Follow-up scheduled.',
+        })
+      ).status,
+    ).toBe(201);
+    const [first, concurrent] = await Promise.all([
+      api.getPatientSummary(id),
+      api.getPatientSummary(id),
+    ]);
+    expect(first).toEqual({
+      status: 200,
+      body: {
+        ...chart,
+        narrative: expect.stringContaining('Follow-up scheduled.'),
+      },
+    });
+    expect(concurrent).toEqual(first);
+    expect(await api.getPatientSummary(id)).toEqual(first);
+
+    const updated = await api.updatePatient(id, {
+      ...initial,
+      blood_type: 'O-',
+    });
+    expect(updated.status).toBe(200);
+    expect(await api.getPatientSummary(id)).toEqual({
+      status: 200,
+      body: { ...first.body, blood_type: 'O-' },
+    });
+
+    const secondNote = await api.createPatientNote(id, {
+      timestamp: '2024-09-11T09:00:00Z',
+      content: 'Follow-up completed.',
+    });
+    expect(secondNote.status).toBe(201);
+    const expanded = await api.getPatientSummary(id);
+    expect(expanded.status).toBe(200);
+    expect(expanded.body.narrative).toContain(
+      'Follow-up scheduled. Follow-up completed.',
+    );
+    expect((await api.deletePatientNote(id, secondNote.body.id)).status).toBe(
+      204,
+    );
+    const reduced = await api.getPatientSummary(id);
+    expect(reduced.status).toBe(200);
+    expect(reduced.body.narrative).toContain('Follow-up scheduled.');
+    expect(reduced.body.narrative).not.toContain('Follow-up completed.');
+
+    const failing = await api.createPatientNote(id, {
+      timestamp,
+      content: 'Simulate provider failure',
+    });
+    expect(failing.status).toBe(201);
+    expect((await api.getPatientSummary(id)).status).toBe(502);
+    expect((await api.deletePatientNote(id, failing.body.id)).status).toBe(204);
+    const interrupted = await api.createPatientNote(id, {
+      timestamp,
+      content: 'Incomplete provider response',
+    });
+    expect(interrupted.status).toBe(201);
+    expect((await api.getPatientSummary(id)).status).toBe(502);
+    expect((await api.getPatientSummary(id)).status).toBe(502);
+    expect((await api.deletePatientNote(id, interrupted.body.id)).status).toBe(
+      204,
+    );
+    expect((await api.getPatientSummary(id)).status).toBe(200);
+  } finally {
+    await api.deletePatient(id);
+  }
+});
+
 test('editing a name preserves multiline clinical entries', async ({
   request,
   page,
@@ -491,6 +588,32 @@ test('editing a name preserves multiline clinical entries', async ({
       allergies: entries,
       conditions: entries,
     });
+  } finally {
+    await api.deletePatient(id);
+  }
+});
+
+test('a note deleted during generation cannot appear in the returned or cached summary', async ({
+  request,
+}) => {
+  const api = apiSurface(request);
+  const {
+    body: { id },
+  } = await api.createPatient(initial);
+  try {
+    const note = await api.createPatientNote(id, {
+      timestamp: '2024-09-11T01:00:00Z',
+      content: 'Hold generation for deletion',
+    });
+    const pending = api.getPatientSummary(id);
+    await api.waitForGeneration();
+    try {
+      expect((await api.deletePatientNote(id, note.body.id)).status).toBe(204);
+    } finally {
+      await api.releaseGeneration();
+    }
+    expect((await pending).body.narrative).toBeNull();
+    expect((await api.getPatientSummary(id)).body.narrative).toBeNull();
   } finally {
     await api.deletePatient(id);
   }

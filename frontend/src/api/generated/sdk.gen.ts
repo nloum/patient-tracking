@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreatePatientData, CreatePatientErrors, CreatePatientNoteData, CreatePatientNoteErrors, CreatePatientNoteResponses, CreatePatientResponses, DeletePatientData, DeletePatientErrors, DeletePatientNoteData, DeletePatientNoteErrors, DeletePatientNoteResponses, DeletePatientResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, ListPatientNotesData, ListPatientNotesErrors, ListPatientNotesResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses, SearchPatientsData, SearchPatientsErrors, SearchPatientsResponses, UpdatePatientData, UpdatePatientErrors, UpdatePatientResponses } from './types.gen';
+import type { CreatePatientData, CreatePatientErrors, CreatePatientNoteData, CreatePatientNoteErrors, CreatePatientNoteResponses, CreatePatientResponses, DeletePatientData, DeletePatientErrors, DeletePatientNoteData, DeletePatientNoteErrors, DeletePatientNoteResponses, DeletePatientResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, GetPatientSummaryData, GetPatientSummaryErrors, GetPatientSummaryResponses, ListPatientNotesData, ListPatientNotesErrors, ListPatientNotesResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses, SearchPatientsData, SearchPatientsErrors, SearchPatientsResponses, UpdatePatientData, UpdatePatientErrors, UpdatePatientResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -95,3 +95,8 @@ export const createPatientNote = <ThrowOnError extends boolean = false>(options:
  * Delete a note belonging to the specified patient.
  */
 export const deletePatientNote = <ThrowOnError extends boolean = false>(options: Options<DeletePatientNoteData, ThrowOnError>) => (options.client ?? client).delete<DeletePatientNoteResponses, DeletePatientNoteErrors, ThrowOnError>({ url: '/api/patients/{id}/notes/{note_id}', ...options });
+
+/**
+ * Get patient identifiers, charted clinical information, and a generated note narrative.
+ */
+export const getPatientSummary = <ThrowOnError extends boolean = false>(options: Options<GetPatientSummaryData, ThrowOnError>) => (options.client ?? client).get<GetPatientSummaryResponses, GetPatientSummaryErrors, ThrowOnError>({ url: '/api/patients/{id}/summary', ...options });
