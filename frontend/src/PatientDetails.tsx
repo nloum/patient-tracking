@@ -41,6 +41,7 @@ export function PatientDetails({ id }: { id: string }) {
   const [result, setResult] = useState<DetailResult>({ type: 'loading' });
   const [requestPath, setRequestPath] = useState({ id });
   const [editing, setEditing] = useState(false);
+  const [summaryRevision, setSummaryRevision] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,7 +138,7 @@ export function PatientDetails({ id }: { id: string }) {
         </div>
       )}
       {patient && (
-        <div className="patient-detail-grid">
+        <section className="patient-detail-grid" aria-label="Chart details">
           <section className="detail-card" aria-labelledby="patient-overview">
             <h2 id="patient-overview">Overview</h2>
             <dl>
@@ -206,11 +207,20 @@ export function PatientDetails({ id }: { id: string }) {
               <p className="unspecified">Not recorded</p>
             )}
           </section>
-        </div>
+        </section>
       )}
-      {patient && <PatientNotes key={patient.id} patientId={patient.id} />}
       {patient && (
-        <PatientClinicalSummary key={patient.id} patientId={patient.id} />
+        <>
+          <PatientClinicalSummary
+            key={`${patient.id}:${summaryRevision}`}
+            patientId={patient.id}
+          />
+          <PatientNotes
+            key={patient.id}
+            patientId={patient.id}
+            onChanged={() => setSummaryRevision((revision) => revision + 1)}
+          />
+        </>
       )}
       {patient && editing && (
         <PatientForm
@@ -218,6 +228,7 @@ export function PatientDetails({ id }: { id: string }) {
           onDismiss={() => setEditing(false)}
           onSaved={(updated) => {
             setResult({ type: 'ready', patient: updated });
+            setSummaryRevision((revision) => revision + 1);
             setEditing(false);
           }}
         />

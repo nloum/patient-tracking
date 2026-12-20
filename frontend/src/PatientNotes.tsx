@@ -17,7 +17,13 @@ function currentLocalDateTime() {
   return local.toISOString().slice(0, 16);
 }
 
-export function PatientNotes({ patientId }: { patientId: string }) {
+export function PatientNotes({
+  patientId,
+  onChanged,
+}: {
+  patientId: string;
+  onChanged: () => void;
+}) {
   const [notes, setNotes] = useState<PatientNoteResponse[]>();
   const [requestPath, setRequestPath] = useState({ id: patientId });
   const [loadFailed, setLoadFailed] = useState(false);
@@ -77,11 +83,13 @@ export function PatientNotes({ patientId }: { patientId: string }) {
       setContent('');
       setTimestamp(currentLocalDateTime());
       reloadNotes();
+      onChanged();
     } catch {
       setAddError(
         'Could not confirm that the note was added. Check the notes list before trying again.',
       );
       reloadNotes();
+      onChanged();
     } finally {
       setPending(false);
     }
@@ -106,8 +114,13 @@ export function PatientNotes({ patientId }: { patientId: string }) {
       }
       setNotes((current) => current?.filter(({ id }) => id !== note.id));
       reloadNotes();
+      onChanged();
     } catch {
-      setDeleteError('Could not delete the note. Try again in a moment.');
+      setDeleteError(
+        'Could not confirm deletion. Check the notes list before trying again.',
+      );
+      reloadNotes();
+      onChanged();
     } finally {
       setPending(false);
     }

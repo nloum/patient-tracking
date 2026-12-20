@@ -598,49 +598,57 @@ test('displays the chart and AI-generated narrative in the clinical summary', as
   }
 });
 
-test('shows dated notes and adds or deletes them from the patient page', async ({
-  request,
-  page,
-}) => {
-  const api = apiSurface(request);
-  const browser = browserSurface(page);
-  const patient = await api.createPatient({
-    given_names: 'Notes Form',
-    family_name: 'Example',
-    birth_date: '1990-01-01',
-  });
-  expect(patient.status).toBe(201);
-  const { id } = patient.body;
-  const content = 'Discussed the follow-up plan.';
-  try {
-    await browser.openPatientNotes(id);
-    await browser.expectNoPatientNotes();
-    await browser.enterPatientNote('   ', '2024-08-17T10:30');
-    await browser.submitPatientNote();
-    await browser.expectPatientNoteError('Enter some text for the note.');
+for (const lost of [false, true]) {
+  test(
+    lost
+      ? 'reconciles notes and summary after lost write responses'
+      : 'shows dated notes and adds or deletes them from the patient page',
+    async ({ request, page }) => {
+      const api = apiSurface(request);
+      const browser = browserSurface(page);
+      const patient = await api.createPatient({
+        given_names: 'Notes Form',
+        family_name: 'Example',
+        birth_date: '1990-01-01',
+      });
+      expect(patient.status).toBe(201);
+      const { id } = patient.body;
+      const content = 'Discussed the follow-up plan.';
+      try {
+        await browser.openPatientNotes(id);
+        await browser.expectNoPatientNotes();
+        await browser.enterPatientNote('   ', '2024-08-17T10:30');
+        await browser.submitPatientNote();
+        await browser.expectPatientNoteError('Enter some text for the note.');
 
-    await browser.enterPatientNote(content, '2024-08-17T10:30');
-    await browser.submitPatientNote();
-    await expect
-      .poll(async () => (await api.listPatientNotes(id)).body.notes)
-      .toEqual([
-        { id: expect.any(String), timestamp: expect.any(String), content },
-      ]);
-    const { notes } = (await api.listPatientNotes(id)).body;
-    await browser.expectPatientNote(content, notes[0].timestamp);
+        if (lost) await browser.loseNoteResponse('POST');
+        await browser.enterPatientNote(content, '2024-08-17T10:30');
+        await browser.submitPatientNote();
+        await expect
+          .poll(async () => (await api.listPatientNotes(id)).body.notes)
+          .toEqual([
+            { id: expect.any(String), timestamp: expect.any(String), content },
+          ]);
+        const { notes } = (await api.listPatientNotes(id)).body;
+        await browser.expectPatientNote(content, notes[0].timestamp);
 
-    await browser.openPatientNotes(id);
-    await browser.expectPatientNote(content, notes[0].timestamp);
-    await browser.choosePatientNoteDeletion(content, false);
-    await browser.expectPatientNote(content, notes[0].timestamp);
-    await browser.choosePatientNoteDeletion(content, true);
-    await browser.expectNoPatientNotes();
-    expect((await api.listPatientNotes(id)).body).toEqual({ notes: [] });
-  } finally {
-    await api.deletePatient(id);
-  }
-});
-
+        await browser.expectNarrative(content);
+        await browser.openPatientNotes(id);
+        await browser.expectPatientNote(content, notes[0].timestamp);
+        await browser.choosePatientNoteDeletion(content, false);
+        await browser.expectPatientNote(content, notes[0].timestamp);
+        await browser.expectNarrative(content);
+        if (lost) await browser.loseNoteResponse('DELETE');
+        await browser.choosePatientNoteDeletion(content, true);
+        await browser.expectNarrative('There are no notes to summarize yet.');
+        await browser.expectNoPatientNotes();
+        expect((await api.listPatientNotes(id)).body).toEqual({ notes: [] });
+      } finally {
+        await api.deletePatient(id);
+      }
+    },
+  );
+}
 test('editing a name preserves multiline clinical entries', async ({
   request,
   page,

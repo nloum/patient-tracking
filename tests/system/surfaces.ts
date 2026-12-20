@@ -224,14 +224,18 @@ export function browserSurface(page: Page) {
         times: 1,
       });
       await page.goto(`/patients/${encodeURIComponent(id)}/`);
-      const generate = summary.getByRole('button', {
-        name: 'Generate summary',
-      });
-      await generate.click();
       await expect(summary.getByRole('alert')).toContainText(
         'Could not load the summary. Try again in a moment.',
       );
-      await generate.click();
+      const requestStarted = page.waitForRequest((request) =>
+        request.url().endsWith('/summary'),
+      );
+      await summary.getByRole('button', { name: 'Retry' }).click();
+      await requestStarted;
+      await expect(summary.getByRole('status')).toHaveText('Loading summary…');
+      await expect(
+        summary.getByRole('heading', { name: 'Follow-up' }),
+      ).toHaveCount(0);
       for (const value of chartValues) {
         await expect(summary.getByText(value, { exact: true })).toBeVisible();
       }
@@ -239,10 +243,45 @@ export function browserSurface(page: Page) {
         summary.getByRole('heading', { name: 'AI-generated note narrative' }),
       ).toBeVisible();
       await expect(summary.getByText(note, { exact: false })).toBeVisible();
-      const refresh = summary.getByRole('button', { name: 'Refresh summary' });
-      await refresh.click();
-      await expect(refresh).toBeEnabled();
+      await expect(
+        summary.getByRole('heading', { name: 'Follow-up' }),
+      ).toBeVisible();
+      await expect(summary.getByRole('listitem')).toHaveText(
+        'Recorded on 2024-09-11.',
+      );
+      await expect(
+        summary.getByRole('button', { name: 'Untrusted HTML' }),
+      ).toHaveCount(0);
+      await expect(
+        summary.getByRole('link', { name: 'Outside link' }),
+      ).toHaveCount(0);
+      await expect(summary.getByRole('img')).toHaveCount(0);
+      await expect(summary.getByRole('status')).toHaveCount(0);
+      const sections = await main
+        .getByRole('heading', { level: 2 })
+        .allTextContents();
+      expect(sections.indexOf('Clinical summary')).toBeLessThan(
+        sections.indexOf('Notes'),
+      );
+      await page.reload();
       await expect(summary.getByText(note, { exact: false })).toBeVisible();
+    },
+    async loseNoteResponse(method: 'POST' | 'DELETE') {
+      await page.route(
+        method === 'POST'
+          ? '**/api/patients/*/notes'
+          : '**/api/patients/*/notes/*',
+        async (route) => {
+          await route.fetch();
+          await route.abort();
+        },
+        { times: 1 },
+      );
+    },
+    async expectNarrative(value: string) {
+      await expect(
+        main.getByRole('region', { name: 'Clinical summary' }),
+      ).toContainText(value);
     },
     async openPatientNotes(id: string) {
       await page.goto(`/patients/${encodeURIComponent(id)}/`);
@@ -312,8 +351,9 @@ export function browserSurface(page: Page) {
         main.getByRole('heading', { name, exact: true }),
       ).toBeVisible();
       await expect(dialog).toHaveCount(0);
+      const chart = main.getByRole('region', { name: 'Chart details' });
       for (const text of details) {
-        await expect(main.getByText(text, { exact: true })).toBeVisible();
+        await expect(chart.getByText(text, { exact: true })).toBeVisible();
       }
     },
     async expectPatientLoadError(message: string) {
