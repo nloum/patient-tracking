@@ -562,6 +562,42 @@ test('summarizes patient notes and regenerates only when the notes change', asyn
   }
 });
 
+test('displays the chart and AI-generated narrative in the clinical summary', async ({
+  page,
+  request,
+}) => {
+  const api = apiSurface(request);
+  const browser = browserSurface(page);
+  const patient = { ...initial, given_names: 'Summary Example' };
+  const created = await api.createPatient(patient);
+  expect(created.status).toBe(201);
+  const { id } = created.body;
+  const content = 'Discussed the results at the follow-up visit.';
+  try {
+    expect(
+      (
+        await api.createPatientNote(id, {
+          content,
+          timestamp: '2024-09-11T09:00:00Z',
+        })
+      ).status,
+    ).toBe(201);
+    await browser.expectClinicalSummary(
+      id,
+      [
+        patientDisplayName(patient),
+        `${ageInYears(patient.birth_date)} years`,
+        patient.blood_type,
+        patient.conditions.join(', '),
+        patient.allergies.join(', '),
+      ],
+      content,
+    );
+  } finally {
+    await api.deletePatient(id);
+  }
+});
+
 test('editing a name preserves multiline clinical entries', async ({
   request,
   page,

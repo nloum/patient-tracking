@@ -212,6 +212,36 @@ export function browserSurface(page: Page) {
       await page.goto('/patients/');
       await expect(table).toBeVisible();
     },
+    async expectClinicalSummary(
+      id: string,
+      chartValues: string[],
+      note: string,
+    ) {
+      const summary = main.getByRole('region', { name: 'Clinical summary' });
+      await page.route('**/api/patients/*/summary', (route) => route.abort(), {
+        times: 1,
+      });
+      await page.goto(`/patients/${encodeURIComponent(id)}/`);
+      const generate = summary.getByRole('button', {
+        name: 'Generate summary',
+      });
+      await generate.click();
+      await expect(summary.getByRole('alert')).toContainText(
+        'Could not load the summary. Try again in a moment.',
+      );
+      await generate.click();
+      for (const value of chartValues) {
+        await expect(summary.getByText(value, { exact: true })).toBeVisible();
+      }
+      await expect(
+        summary.getByRole('heading', { name: 'AI-generated note narrative' }),
+      ).toBeVisible();
+      await expect(summary.getByText(note, { exact: false })).toBeVisible();
+      const refresh = summary.getByRole('button', { name: 'Refresh summary' });
+      await refresh.click();
+      await expect(refresh).toBeEnabled();
+      await expect(summary.getByText(note, { exact: false })).toBeVisible();
+    },
     async openPatientFromList(name: string) {
       await table.getByRole('link', { name, exact: true }).click();
       await expect(page).toHaveURL(/\/patients\/[^/]+\/$/);
