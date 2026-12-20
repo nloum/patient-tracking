@@ -242,6 +242,15 @@ export function browserSurface(page: Page) {
       await expect(refresh).toBeEnabled();
       await expect(summary.getByText(note, { exact: false })).toBeVisible();
     },
+    async expectPatientListRetry(message: string) {
+      await page.route('**/api/patients/search', (route) => route.abort(), {
+        times: 1,
+      });
+      await page.goto('/patients/');
+      await expect(page.getByRole('alert')).toHaveText(message);
+      await pagination.getByRole('button', { name: 'Retry' }).click();
+      await expect(table).toBeVisible();
+    },
     async openPatientFromList(name: string) {
       await table.getByRole('link', { name, exact: true }).click();
       await expect(page).toHaveURL(/\/patients\/[^/]+\/$/);

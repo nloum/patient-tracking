@@ -1,6 +1,12 @@
 import { test } from '@playwright/test';
 import { apiSurface, browserSurface, patientDisplayName } from './surfaces';
 
+test('offers a retry when the patient list cannot load', async ({ page }) => {
+  await browserSurface(page).expectPatientListRetry(
+    'Could not load patients. Try again in a moment.',
+  );
+});
+
 test('changes rows per page and returns directly to the first page', async ({
   page,
   request,

@@ -138,8 +138,7 @@ export function PatientList() {
       )}
       {result.type === 'error' && (
         <p className="list-message" role="alert">
-          Could not load patients. Check that the API is running, then choose
-          Retry.
+          Could not load patients. Try again in a moment.
         </p>
       )}
       {result.type === 'ready' &&
