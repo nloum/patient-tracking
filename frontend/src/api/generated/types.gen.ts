@@ -12,6 +12,10 @@ export type HealthResponse = {
      * Status
      */
     status: string;
+    /**
+     * Clinical Timezone
+     */
+    clinical_timezone: string;
 };
 
 /**

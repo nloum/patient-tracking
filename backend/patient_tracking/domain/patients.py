@@ -1,7 +1,9 @@
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
+from os import environ
 from typing import Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from patient_tracking.persistence import patients
 
@@ -45,7 +47,7 @@ class InvalidPatientDate(ValueError):
 
 
 def validate_patient_dates(patient: PatientData) -> None:
-    today = datetime.now(UTC).date()
+    today = datetime.now(clinical_zone()).date()
     if patient.birth_date > today:
         raise InvalidPatientDate("birth_date", "Date of birth cannot be in the future.")
 
@@ -127,3 +129,13 @@ def delete_patient_note(patient_id: UUID, note_id: UUID) -> bool:
         return patients.delete_note(patient_id, note_id)
     except patients.StorageUnavailable:
         raise PatientStorageUnavailable from None
+
+
+def clinical_zone() -> ZoneInfo:
+    name = environ.get("CLINICAL_TIMEZONE", "UTC")
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise RuntimeError(
+            f"Invalid CLINICAL_TIMEZONE {name!r}. Set an IANA zone such as America/Chicago in backend/.env and restart the API."
+        ) from None

@@ -31,7 +31,9 @@ copy `backend/.env.example` to `backend/.env` and fill in the values. Use
 `just migrate` and restart the API to pick up the configuration.
 
 The Responses API receives the note text and calendar dates and returns a
-Markdown narrative. The app takes the
+Markdown narrative. Set `CLINICAL_TIMEZONE` in `backend/.env` to an IANA zone
+(default `UTC`) for summary dates, displayed note times, age and date validation.
+The app takes the
 patient's name, age, blood type, conditions, and allergies from the chart.
 Use synthetic notes for development. Before using protected health information,
 verify that the OpenAI organization has an executed BAA and meets the applicable

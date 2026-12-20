@@ -163,7 +163,11 @@ test('creates and edits a patient in the shared form with validation and retry',
 });
 
 function ageInYears(birthDate: string) {
-  const [year, month, day] = new Date().toISOString().slice(0, 10).split('-');
+  const [year, month, day] = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: process.env.CLINICAL_TIMEZONE ?? 'UTC',
+  })
+    .format(new Date())
+    .split('-');
   const birthYear = Number(birthDate.slice(0, 4));
   return (
     Number(year) - birthYear - Number(`${month}-${day}` < birthDate.slice(5))
@@ -334,7 +338,9 @@ test('sorts names by family name then given names across cursor pages', async ({
 
 test('validates patient dates on create and update', async ({ request }) => {
   const api = apiSurface(request);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: process.env.CLINICAL_TIMEZONE ?? 'UTC',
+  }).format(new Date());
   const patient = {
     given_names: 'Date Validation',
     family_name: 'Example',
@@ -578,7 +584,7 @@ test('displays the chart and AI-generated narrative in the clinical summary', as
       (
         await api.createPatientNote(id, {
           content,
-          timestamp: '2024-09-11T09:00:00Z',
+          timestamp: '2024-09-12T01:00:00Z',
         })
       ).status,
     ).toBe(201);

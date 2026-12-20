@@ -1,15 +1,11 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { ClinicalZone } from './patient-display';
+import { useContext, type FormEvent, useEffect, useState } from 'react';
 import {
   createPatientNote,
   deletePatientNote,
   listPatientNotes,
   type PatientNoteResponse,
 } from './api/generated';
-
-const noteDateFormat = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
 
 function currentLocalDateTime() {
   const now = new Date();
@@ -29,6 +25,11 @@ export function PatientNotes({
   const [loadFailed, setLoadFailed] = useState(false);
   const [content, setContent] = useState('');
   const [timestamp, setTimestamp] = useState(currentLocalDateTime);
+  const noteDateFormat = new Intl.DateTimeFormat(undefined, {
+    timeZone: useContext(ClinicalZone),
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
   const [pending, setPending] = useState(false);
   const [addError, setAddError] = useState('');
   const [deleteError, setDeleteError] = useState('');

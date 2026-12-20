@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { getHealth } from './api/generated';
 import { PatientDetails } from './PatientDetails';
 import { PatientList } from './PatientList';
-import { patientsPath } from './patient-display';
+import { ClinicalZone, patientsPath } from './patient-display';
 import './styles.css';
 
 const patientId = /^\/patients\/([^/]+)\/?$/.exec(
@@ -35,6 +35,7 @@ function Dashboard() {
 }
 
 function App() {
+  const [zone, setZone] = useState<string>();
   const [status, setStatus] = useState('Checking API connection…');
 
   useEffect(() => {
@@ -42,7 +43,11 @@ function App() {
 
     async function checkHealth() {
       try {
-        await getHealth({ signal: controller.signal, throwOnError: true });
+        const { data } = await getHealth({
+          signal: controller.signal,
+          throwOnError: true,
+        });
+        setZone(data.clinical_timezone);
         setStatus('API is online');
       } catch {
         if (!controller.signal.aborted) {
@@ -98,18 +103,21 @@ function App() {
           <div className="workspace">
             <p className="demo-warning">
               <strong>Unauthenticated demo.</strong> Do not enter real patient
-              data. Notes may be sent to OpenAI.
+              data. Notes may be sent to OpenAI.{' '}
+              {zone && <>Clinical timezone: {zone}</>}
             </p>
-            {patientId ? (
-              <PatientDetails id={patientId} />
-            ) : showingPatients ? (
-              <>
-                <h1>Patients</h1>
-                <PatientList />
-              </>
-            ) : (
-              <Dashboard />
-            )}
+            <ClinicalZone.Provider value={zone ?? 'UTC'}>
+              {patientId ? (
+                <PatientDetails id={patientId} />
+              ) : showingPatients ? (
+                <>
+                  <h1>Patients</h1>
+                  <PatientList />
+                </>
+              ) : (
+                <Dashboard />
+              )}
+            </ClinicalZone.Provider>
           </div>
         </main>
       </div>

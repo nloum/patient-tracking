@@ -152,7 +152,10 @@ export function apiSurface(request: APIRequestContext) {
     async expectOnline() {
       const response = await request.get('/api/v1/health');
       expect(response.ok()).toBe(true);
-      expect(await response.json()).toEqual({ status: 'ok' });
+      expect(await response.json()).toEqual({
+        status: 'ok',
+        clinical_timezone: process.env.CLINICAL_TIMEZONE ?? 'UTC',
+      });
     },
   };
 }
@@ -175,7 +178,9 @@ export function browserSurface(page: Page) {
       await expect(page.getByRole('status')).toHaveText('API is online');
       await expect(
         page.getByText(/Unauthenticated demo.*Do not enter real patient data/),
-      ).toBeVisible();
+      ).toContainText(
+        `Clinical timezone: ${process.env.CLINICAL_TIMEZONE ?? 'UTC'}`,
+      );
     },
     async expectDashboardNavigation() {
       const main = page.getByRole('main');

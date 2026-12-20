@@ -19,7 +19,7 @@ web_url="http://$(docker compose port frontend 5173)"
 
 curl --fail --silent --show-error "$api_url/api/v1/health" | python3 -c '
 import json, sys
-assert json.load(sys.stdin) == {"status": "ok"}
+assert json.load(sys.stdin)["status"] == "ok"
 '
 curl --fail --silent --show-error --retry 15 --retry-delay 1 \
   --retry-connrefused "$web_url/" | python3 -c '

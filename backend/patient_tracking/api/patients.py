@@ -31,6 +31,7 @@ from patient_tracking.domain.patients import (
     PatientSortField,
     PatientStorageUnavailable,
     PatientUpdated,
+    clinical_zone,
     create_patient_note,
     delete_patient_note,
     get_patient,
@@ -194,7 +195,7 @@ class PatientSummary(PatientOverview):
     @computed_field
     @property
     def age(self) -> int:
-        today = datetime.now(UTC).date()
+        today = datetime.now(clinical_zone()).date()
         birthday_pending = (today.month, today.day) < (
             self.birth_date.month,
             self.birth_date.day,

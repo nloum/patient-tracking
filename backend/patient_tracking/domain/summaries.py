@@ -1,5 +1,4 @@
 import json
-from datetime import UTC
 from os import environ
 from uuid import UUID
 
@@ -7,7 +6,12 @@ from openai import OpenAI, OpenAIError
 
 from patient_tracking.persistence import patients
 
-from .patients import PatientData, PatientNoteData, PatientStorageUnavailable
+from .patients import (
+    PatientData,
+    PatientNoteData,
+    PatientStorageUnavailable,
+    clinical_zone,
+)
 
 DEFAULT_MODEL = "gpt-6-luna"
 INSTRUCTIONS = (
@@ -39,7 +43,7 @@ def patient_summary(patient_id: UUID) -> tuple[PatientData, str | None] | None:
 
         source = [
             {
-                "date": note.timestamp.astimezone(UTC).date().isoformat(),
+                "date": note.timestamp.astimezone(clinical_zone()).date().isoformat(),
                 "content": note.content,
             }
             for note in notes
@@ -61,7 +65,7 @@ def patient_summary(patient_id: UUID) -> tuple[PatientData, str | None] | None:
 
     try:
         return patients.get_or_generate_summary(
-            patient_id, f"{model}:markdown-v1", generate
+            patient_id, f"{model}:{clinical_zone()}:markdown-v1", generate
         )
     except patients.SummaryNotesChanged:
         raise SummaryGenerationUnavailable from None

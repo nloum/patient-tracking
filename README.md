@@ -153,3 +153,9 @@ See the [developer environment notes](docs/developers/developer-environment.md) 
 
 This demo has no authentication. Use synthetic patients only. Opening a chart
 can send its note text to OpenAI for summarization.
+
+Set `CLINICAL_TIMEZONE` in `backend/.env` to an IANA name such as
+`America/Chicago` and restart the API. The default is UTC. This setting
+controls age, date validation, displayed note times and summary dates.
+Enter notes in the browser's local time. The API stores instants and the
+chart displays them in the configured clinical timezone.

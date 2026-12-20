@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { ClinicalZone } from './patient-display';
+import { type FormEvent, useContext, useEffect, useRef, useState } from 'react';
 import {
   type BloodType,
   type PatientResponse,
@@ -122,7 +123,9 @@ export function PatientForm({ patient, onDismiss, onSaved }: PatientFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: useContext(ClinicalZone),
+  }).format(new Date());
 
   useEffect(() => {
     dialog.current?.showModal();

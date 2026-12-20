@@ -1,4 +1,7 @@
+import { createContext } from 'react';
 import type { PatientSummary } from './api/generated';
+
+export const ClinicalZone = createContext('UTC');
 
 export const patientsPath = '/patients/';
 

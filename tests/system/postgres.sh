@@ -1,5 +1,6 @@
 # Source this from the root of a disposable checkout or staged snapshot.
 start_system_postgres() {
+  export CLINICAL_TIMEZONE=America/Chicago
   export COMPOSE_PROJECT_NAME="patient-tracking-test-$RANDOM-$$"
   export POSTGRES_PORT=""
   local password address

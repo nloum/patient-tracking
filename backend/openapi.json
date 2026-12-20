@@ -729,12 +729,17 @@
       "HealthResponse": {
         "title": "HealthResponse",
         "required": [
-          "status"
+          "status",
+          "clinical_timezone"
         ],
         "type": "object",
         "properties": {
           "status": {
             "title": "Status",
+            "type": "string"
+          },
+          "clinical_timezone": {
+            "title": "Clinical Timezone",
             "type": "string"
           }
         }
