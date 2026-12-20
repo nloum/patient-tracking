@@ -4,7 +4,7 @@ api:
 alias dev := infra
 
 infra *compose_args: setup-local-env
-    docker compose up {{compose_args}}
+    docker compose up {{compose_args}} postgres
 
 setup-local-env:
     python3 backend/setup_local_env.py

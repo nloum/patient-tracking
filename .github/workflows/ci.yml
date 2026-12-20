@@ -47,3 +47,5 @@ jobs:
             exit 1
           fi
           just test-system
+      - name: Smoke test Compose startup
+        run: bash tests/system/compose.sh

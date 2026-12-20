@@ -15,5 +15,36 @@ services:
       timeout: 3s
       retries: 15
 
+  backend:
+    build: backend
+    env_file: backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export DATABASE_URL="postgresql+psycopg://patient_tracking:$${POSTGRES_PASSWORD}@postgres:5432/patient_tracking"
+        alembic upgrade head
+        exec flask --app patient_tracking run --host 0.0.0.0
+    ports:
+      - "127.0.0.1:${API_PORT-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/api/v1/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  frontend:
+    build: frontend
+    environment:
+      API_PROXY_TARGET: http://backend:5000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT-5173}:5173"
+
 volumes:
   postgres-data:

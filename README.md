@@ -4,16 +4,24 @@ A Flask API and React web app for managing patient records. Use synthetic data i
 
 Install Python 3.12 or later, uv, Node.js 24, npm, just, and Docker with the Compose plugin. Run the commands below from the repository root. Each `just` shortcut installs its locked dependencies as part of the command.
 
-## Run PostgreSQL
+## Run the full stack with Docker
 
-Start Docker, then run these commands in their own terminal.
+Start Docker, then run:
 
 ```sh
 just setup-local-env
-docker compose up
+docker compose up --build --wait
 ```
 
-Or run `just infra`. `just dev` is an alias for it.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) for the React app. The
+Flask API is available on port 5000. Compose waits for PostgreSQL, applies
+database migrations, and starts the Vite development server with an API proxy.
+Set `WEB_PORT` or `API_PORT` if those host ports are in use. Run
+`docker compose stop` to stop the stack while keeping the database data.
+
+## Run PostgreSQL with the API and web app on the host
+
+Run `just infra` to start PostgreSQL alone. `just dev` is an alias for it.
 
 `just setup-local-env` creates an ignored `backend/.env` with a randomly
 generated local database password and owner-only permissions. If you prefer
@@ -24,7 +32,7 @@ with.
 
 Compose listens on `127.0.0.1:5432` and stores PostgreSQL data in a named
 volume. Run `just infra -d --wait` to start it in the background and
-`docker compose stop` to stop it while keeping its data. If port 5432 is in
+`docker compose stop postgres` to stop it while keeping its data. If port 5432 is in
 use, set `POSTGRES_PORT` when starting Compose. The setup command uses that
 port when creating `backend/.env`. If the file already exists, update the port
 in `DATABASE_URL` yourself.
