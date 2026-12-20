@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { getHealth } from './api/generated';
+import { PatientDetails } from './PatientDetails';
 import { PatientList } from './PatientList';
+import { patientsPath } from './patient-display';
 import './styles.css';
 
-const patientsPath = '/patients/';
-const showingPatients = window.location.pathname === patientsPath;
+const patientId = /^\/patients\/([^/]+)\/?$/.exec(
+  window.location.pathname,
+)?.[1];
+const showingPatients =
+  Boolean(patientId) || window.location.pathname === patientsPath;
 
 function Dashboard() {
   return (
@@ -78,7 +83,9 @@ function App() {
         <aside className="sidebar" aria-label="Patient workspace">
           <nav aria-label="Workspace navigation">
             {showingPatients ? (
-              <a href="#patient-list-heading">Patient list</a>
+              <a href={patientId ? patientsPath : '#patient-list-heading'}>
+                Patient list
+              </a>
             ) : (
               <a href="#dashboard-heading">Overview</a>
             )}
@@ -89,7 +96,9 @@ function App() {
         </aside>
         <main id="main" tabIndex={-1}>
           <div className="workspace">
-            {showingPatients ? (
+            {patientId ? (
+              <PatientDetails id={patientId} />
+            ) : showingPatients ? (
               <>
                 <h1>Patients</h1>
                 <PatientList />
@@ -110,5 +119,5 @@ if (!root) {
     'React mount element #root is missing. Check frontend/index.html.',
   );
 }
-document.title = `${showingPatients ? 'Patients' : 'Dashboard'} | Patient Tracking`;
+document.title = `${patientId ? 'Patient details' : showingPatients ? 'Patients' : 'Dashboard'} | Patient Tracking`;
 createRoot(root).render(<App />);

@@ -4,12 +4,12 @@ import {
   type PatientSearchPage,
   searchPatients,
 } from './api/generated';
-import { formatPatientName } from './patient-display';
-
-const visitDate = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-});
+import { PatientForm } from './PatientForm';
+import {
+  formatPatientDate,
+  formatPatientName,
+  patientPath,
+} from './patient-display';
 
 const columns = [
   ['name', 'Name'],
@@ -34,6 +34,7 @@ export function PatientList() {
     Pick<PatientSearch, 'sort_by' | 'descending'>
   >({});
   const [result, setResult] = useState<ListResult>({ type: 'loading' });
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -182,11 +183,15 @@ export function PatientList() {
             <tbody>
               {result.page.patients.map((patient) => (
                 <tr key={patient.id}>
-                  <th scope="row">{formatPatientName(patient)}</th>
+                  <th scope="row">
+                    <a className="patient-link" href={patientPath(patient.id)}>
+                      {formatPatientName(patient)}
+                    </a>
+                  </th>
                   <td>
                     {patient.last_visit ? (
                       <time dateTime={patient.last_visit}>
-                        {visitDate.format(new Date(patient.last_visit))}
+                        {formatPatientDate(patient.last_visit)}
                       </time>
                     ) : (
                       <span className="unspecified">Not recorded</span>
@@ -262,6 +267,20 @@ export function PatientList() {
           </button>
         </div>
       </nav>
+      <button
+        type="button"
+        className="primary-action add-patient"
+        onClick={() => setCreating(true)}
+      >
+        <span aria-hidden="true">+</span>
+        Add patient
+      </button>
+      {creating && (
+        <PatientForm
+          onDismiss={() => setCreating(false)}
+          onSaved={(patient) => window.location.assign(patientPath(patient.id))}
+        />
+      )}
     </section>
   );
 }

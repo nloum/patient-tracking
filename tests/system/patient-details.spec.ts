@@ -1,5 +1,28 @@
 import { expect, test } from '@playwright/test';
-import { apiSurface } from './surfaces';
+import { apiSurface, browserSurface, patientDisplayName } from './surfaces';
+
+test('opens a patient from the list and retries a failed detail request', async ({
+  page,
+  request,
+}) => {
+  const browser = browserSurface(page);
+  const {
+    patients: [patient],
+  } = await apiSurface(request).listPatients(1);
+  await browser.openPatientList();
+  await browser.failNextPatientRequest('GET', patient.id);
+  await browser.openPatientFromList(patientDisplayName(patient));
+  await browser.expectPatientLoadError('Could not reach the server.');
+  await browser.retryPatientDetails();
+  await browser.expectPatientDetails(patientDisplayName(patient));
+});
+
+test('shows an actionable message for a missing patient', async ({ page }) => {
+  const browser = browserSurface(page);
+  await browser.openPatientDetails('00000000-0000-0000-0000-000000000000');
+  await browser.expectPatientLoadError('This patient could not be found.');
+  await browser.backToPatientList();
+});
 
 test('gets details for a patient from the list', async ({ request }) => {
   const api = apiSurface(request);
@@ -7,7 +30,8 @@ test('gets details for a patient from the list', async ({ request }) => {
     patients: [patient],
   } = await api.listPatients(1);
   expect(patient).toBeDefined();
-  expect(await api.getPatient(patient.id)).toEqual({
+  const detail = await api.getPatient(patient.id);
+  expect(detail).toEqual({
     status: 200,
     body: {
       ...patient,

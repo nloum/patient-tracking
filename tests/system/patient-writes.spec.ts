@@ -33,6 +33,135 @@ const replacement = {
   address: null,
 };
 
+test('creates and edits a patient in the shared form with validation and retry', async ({
+  request,
+  page,
+}) => {
+  const api = apiSurface(request);
+  const browser = browserSurface(page);
+  const name = 'Jamie Form Example';
+  await browser.openPatientList(375);
+  await browser.openPatientForm('Add patient');
+  await browser.expectBloodTypeOptions();
+  await browser.submitPatientForm('Add patient');
+  await browser.expectPatientValidationError(
+    'Given names',
+    'Enter given names or a family name.',
+  );
+  await browser.expectPatientValidationError(
+    'Birth date',
+    'Enter a valid date of birth.',
+  );
+
+  await browser.fillPatientForm({
+    'Given names': 'Jamie Form',
+    'Family name': 'Example',
+    'Birth date': '2999-01-01',
+    'Last visit': '2999-02-01',
+  });
+  await browser.submitPatientForm('Add patient');
+  await browser.expectPatientValidationError(
+    'Birth date',
+    'Date of birth cannot be in the future.',
+  );
+  await browser.expectPatientValidationError(
+    'Last visit',
+    'Last visit cannot be in the future.',
+  );
+
+  await browser.fillPatientForm({
+    'Birth date': '1990-04-10',
+    'Last visit': '1989-04-10',
+    Email: 'invalid',
+  });
+  await browser.submitPatientForm('Add patient');
+  await browser.expectPatientValidationError(
+    'Last visit',
+    'Last visit cannot be before the patient’s birth date.',
+  );
+  await browser.expectPatientValidationError(
+    'Email',
+    'Enter an email address like name@example.com.',
+  );
+
+  await browser.fillPatientForm({
+    'Last visit': '2024-03-12',
+    Status: 'Follow-up',
+    'Blood type': 'B+',
+    Allergies: 'Latex\nPollen',
+    Conditions: 'Asthma',
+    Email: 'jamie@example.com',
+    Phone: '555-0103',
+    'Address line 1': '12 Example Road',
+    City: 'Example City',
+    'Postal code': '60000',
+  });
+  await browser.failNextPatientRequest('POST');
+  await browser.submitPatientForm('Add patient');
+  await browser.expectPatientSaveError(
+    'Could not confirm that the patient was added.',
+  );
+  await browser.expectPatientFormValue('Email', 'jamie@example.com');
+
+  const id = await browser.createPatientWithForm();
+  try {
+    await browser.expectPatientDetails(name, [
+      'Follow-up',
+      'Latex, Pollen',
+      'jamie@example.com',
+      '12 Example Road',
+    ]);
+    const created = await api.getPatient(id);
+    expect(created.body).toMatchObject({
+      given_names: 'Jamie Form',
+      family_name: 'Example',
+      blood_type: 'B+',
+      conditions: ['Asthma'],
+      contact_info: { email: 'jamie@example.com', phone: '555-0103' },
+      address: { city: 'Example City', postal_code: '60000' },
+    });
+
+    await browser.backToPatientList();
+    await browser.filterPatients({ name });
+    await browser.openPatientFromList(name);
+    await browser.expectPatientDetails(name);
+    await browser.openPatientForm('Edit patient');
+    await browser.expectPatientFormValue('Given names', 'Jamie Form');
+    await browser.expectPatientFormValue('Family name', 'Example');
+    await browser.expectPatientFormValue('Blood type', 'B+');
+    await browser.expectPatientFormValue('Birth date', '1990-04-10');
+    await browser.expectPatientFormValue('Allergies', 'Latex\nPollen');
+    await browser.fillPatientForm({
+      'Given names': 'Jamie Updated',
+      'Blood type': 'O-',
+      Status: '',
+      Allergies: '',
+    });
+    await browser.failNextPatientRequest('PUT', id);
+    await browser.submitPatientForm('Save changes');
+    await browser.expectPatientSaveError('Could not reach the server.');
+    await browser.expectPatientFormValue('Given names', 'Jamie Updated');
+    expect(patientDisplayName((await api.getPatient(id)).body)).toBe(name);
+
+    await browser.submitPatientForm('Save changes');
+    await browser.expectPatientDetails('Jamie Updated Example', [
+      'Not set',
+      'None listed',
+      'jamie@example.com',
+    ]);
+    expect((await api.getPatient(id)).body).toMatchObject({
+      given_names: 'Jamie Updated',
+      family_name: 'Example',
+      blood_type: 'O-',
+      status: '',
+      allergies: [],
+      conditions: ['Asthma'],
+    });
+  } finally {
+    await api.deletePatient(id);
+  }
+});
+
 function ageInYears(birthDate: string) {
   const [year, month, day] = new Date().toISOString().slice(0, 10).split('-');
   const birthYear = Number(birthDate.slice(0, 4));
@@ -90,7 +219,11 @@ test('creates, replaces, and deletes a patient', async ({ request, page }) => {
     const updated = await api.updatePatient(id, replacement);
     expect(updated).toEqual({
       status: 200,
-      body: { id, age: ageInYears(replacement.birth_date), ...replacement },
+      body: {
+        id,
+        age: ageInYears(replacement.birth_date),
+        ...replacement,
+      },
     });
     expect(await api.getPatient(id)).toEqual(updated);
 
@@ -243,6 +376,37 @@ test('validates patient dates on create and update', async ({ request }) => {
     expect(await api.updatePatient(id, noVisit)).toMatchObject({
       status: 200,
       body: noVisit,
+    });
+  } finally {
+    await api.deletePatient(id);
+  }
+});
+
+test('editing a name preserves multiline clinical entries', async ({
+  request,
+  page,
+}) => {
+  const api = apiSurface(request),
+    browser = browserSurface(page);
+  const entries = ['Penicillin\nSevere reaction', ' Latex '];
+  const {
+    body: { id },
+  } = await api.createPatient({
+    ...initial,
+    status: '  Chart received  ',
+    allergies: entries,
+    conditions: entries,
+  });
+  try {
+    await browser.openPatientDetails(id);
+    await browser.openPatientForm('Edit patient');
+    await browser.fillPatientForm({ 'Given names': 'Alex' });
+    await browser.submitPatientForm('Save changes');
+    await browser.expectPatientDetails('Alex Example');
+    expect((await api.getPatient(id)).body).toMatchObject({
+      status: '  Chart received  ',
+      allergies: entries,
+      conditions: entries,
     });
   } finally {
     await api.deletePatient(id);

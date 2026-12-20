@@ -120,6 +120,8 @@ export function apiSurface(request: APIRequestContext) {
 
 export function browserSurface(page: Page) {
   const table = page.getByTestId('patient-list');
+  const dialog = page.getByRole('dialog');
+  const main = page.getByRole('main');
   const pagination = page.getByRole('navigation', {
     name: 'Patient list pages',
   });
@@ -170,6 +172,111 @@ export function browserSurface(page: Page) {
       }
       await page.goto('/patients/');
       await expect(table).toBeVisible();
+    },
+    async openPatientFromList(name: string) {
+      await table.getByRole('link', { name, exact: true }).click();
+      await expect(page).toHaveURL(/\/patients\/[^/]+\/$/);
+    },
+    async openPatientDetails(id: string) {
+      await page.goto(`/patients/${id}/`);
+    },
+    async backToPatientList() {
+      await main.getByRole('link', { name: 'Back to patients' }).click();
+      await expect(table).toBeVisible();
+    },
+    async expectPatientDetails(name: string, details: string[] = []) {
+      await expect(
+        main.getByRole('heading', { name, exact: true }),
+      ).toBeVisible();
+      await expect(dialog).toHaveCount(0);
+      for (const text of details) {
+        await expect(main.getByText(text, { exact: true })).toBeVisible();
+      }
+    },
+    async expectPatientLoadError(message: string) {
+      await expect(main.getByRole('alert')).toContainText(message);
+    },
+    async retryPatientDetails() {
+      await main.getByRole('button', { name: 'Retry' }).click();
+    },
+    async openPatientForm(mode: 'Add patient' | 'Edit patient') {
+      await main.getByRole('button', { name: mode, exact: true }).click();
+      await expect(page.getByRole('dialog', { name: mode })).toBeVisible();
+    },
+    async fillPatientForm(fields: Record<string, string>) {
+      for (const [label, value] of Object.entries(fields)) {
+        const field = dialog.getByLabel(label, { exact: true });
+        if (label === 'Blood type') {
+          await field.selectOption(value);
+        } else {
+          await field.fill(value);
+        }
+      }
+    },
+    async expectBloodTypeOptions() {
+      const options = dialog
+        .getByRole('combobox', { name: 'Blood type' })
+        .getByRole('option');
+      await expect(options).toHaveText([
+        'Not recorded',
+        'A+',
+        'A-',
+        'B+',
+        'B-',
+        'AB+',
+        'AB-',
+        'O+',
+        'O-',
+      ]);
+    },
+    async expectPatientFormValue(label: string, value: string) {
+      await expect(dialog.getByLabel(label, { exact: true })).toHaveValue(
+        value,
+      );
+    },
+    async expectPatientValidationError(label: string, message: string) {
+      const input = dialog.getByLabel(label, { exact: true });
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await expect(input).toHaveAccessibleDescription(message);
+    },
+    async submitPatientForm(action: 'Add patient' | 'Save changes') {
+      await dialog.getByRole('button', { name: action, exact: true }).click();
+    },
+    async expectPatientSaveError(message: string) {
+      await expect(dialog.getByRole('alert')).toContainText(message);
+    },
+    async createPatientWithForm() {
+      const saved = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/patients' &&
+          response.request().method() === 'POST' &&
+          response.status() === 201,
+      );
+      await dialog
+        .getByRole('button', { name: 'Add patient', exact: true })
+        .click();
+      const location = (await saved).headers().location;
+      const id = /^\/api\/patients\/([^/]+)$/.exec(location ?? '')?.[1];
+      if (!id) {
+        throw new Error(
+          'The patient creation response is missing its Location header.',
+        );
+      }
+      return id;
+    },
+    async failNextPatientRequest(method: 'POST' | 'PUT' | 'GET', id?: string) {
+      const path = id ? `/api/patients/${id}` : '/api/patients';
+      await page.route(
+        (url) => url.pathname === path,
+        async (route) => {
+          if (route.request().method() === method) {
+            await route.abort('failed');
+          } else {
+            await route.fallback();
+          }
+        },
+        { times: 1 },
+      );
     },
     async expectPatientLayout(stacked: boolean) {
       const header = page.getByRole('banner');
