@@ -6,6 +6,7 @@ from uuid import UUID
 from patient_tracking.persistence import patients
 
 PatientData = patients.PatientData
+PatientNoteData = patients.PatientNoteData
 BloodType = patients.BloodType
 PatientFilters = patients.PatientFilters
 PatientName = patients.PatientName
@@ -105,3 +106,24 @@ def list_patients(
     page = rows[:page_size]
     next_cursor = page[-1].id if len(rows) > page_size else None
     return page, next_cursor
+
+
+def create_patient_note(patient_id: UUID, note: PatientNoteData) -> bool:
+    try:
+        return patients.insert_note(patient_id, note)
+    except patients.StorageUnavailable:
+        raise PatientStorageUnavailable from None
+
+
+def list_patient_notes(patient_id: UUID) -> list[PatientNoteData] | None:
+    try:
+        return patients.list_notes(patient_id)
+    except patients.StorageUnavailable:
+        raise PatientStorageUnavailable from None
+
+
+def delete_patient_note(patient_id: UUID, note_id: UUID) -> bool:
+    try:
+        return patients.delete_note(patient_id, note_id)
+    except patients.StorageUnavailable:
+        raise PatientStorageUnavailable from None

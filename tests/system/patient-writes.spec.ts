@@ -382,6 +382,89 @@ test('validates patient dates on create and update', async ({ request }) => {
   }
 });
 
+test('creates, lists, and deletes notes scoped to a patient', async ({
+  request,
+}) => {
+  const api = apiSurface(request);
+  const absentId = '00000000-0000-0000-0000-000000000000';
+  const older = {
+    content: 'Follow-up scheduled.\nBring current medication list.',
+    timestamp: '2024-08-17T10:30:00Z',
+  };
+  const newer = {
+    content: '  Follow-up confirmed.  ',
+    timestamp: '2024-08-17T07:45:00-04:00',
+  };
+  const patients: string[] = [];
+
+  try {
+    for (const given_names of ['Notes Owner', 'Another Patient']) {
+      const created = await api.createPatient({
+        given_names,
+        family_name: 'Example',
+        birth_date: '1990-01-01',
+      });
+      expect(created.status).toBe(201);
+      patients.push(created.body.id);
+    }
+    const [id, otherId] = patients;
+    expect(await api.listPatientNotes(id)).toEqual({
+      status: 200,
+      body: { notes: [] },
+    });
+    expect((await api.listPatientNotes(absentId)).status).toBe(404);
+    expect((await api.createPatientNote(absentId, older)).status).toBe(404);
+    for (const invalid of [
+      { content: older.content },
+      { timestamp: older.timestamp },
+      { ...older, timestamp: '2024-08-17T10:30:00' },
+      { ...older, content: ' \n ' },
+    ]) {
+      expect((await api.createPatientNote(id, invalid)).status).toBe(422);
+    }
+
+    const recent = await api.createPatientNote(id, newer);
+    const previous = await api.createPatientNote(id, older);
+    expect(recent.status).toBe(201);
+    expect(previous.status).toBe(201);
+    expect(recent.body).toEqual({
+      id: expect.any(String),
+      content: newer.content,
+      timestamp: '2024-08-17T11:45:00Z',
+    });
+    expect(previous.body).toEqual({ id: expect.any(String), ...older });
+    expect(recent.body.id).not.toBe(previous.body.id);
+    expect(await api.listPatientNotes(id)).toEqual({
+      status: 200,
+      body: { notes: [recent.body, previous.body] },
+    });
+
+    expect(await api.listPatientNotes(otherId)).toEqual({
+      status: 200,
+      body: { notes: [] },
+    });
+    expect((await api.deletePatientNote(otherId, recent.body.id)).status).toBe(
+      404,
+    );
+    expect(await api.deletePatientNote(id, recent.body.id)).toEqual({
+      status: 204,
+      body: '',
+    });
+    expect((await api.deletePatientNote(id, recent.body.id)).status).toBe(404);
+    expect(await api.listPatientNotes(id)).toEqual({
+      status: 200,
+      body: { notes: [previous.body] },
+    });
+    expect((await api.deletePatient(id)).status).toBe(204);
+    expect((await api.listPatientNotes(id)).status).toBe(404);
+    expect((await api.deletePatientNote(id, previous.body.id)).status).toBe(
+      404,
+    );
+  } finally {
+    for (const id of patients) await api.deletePatient(id);
+  }
+});
+
 test('editing a name preserves multiline clinical entries', async ({
   request,
   page,

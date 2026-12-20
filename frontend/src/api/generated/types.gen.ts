@@ -278,6 +278,56 @@ export type PatientWrite = {
 };
 
 /**
+ * PatientNoteResponse
+ */
+export type PatientNoteResponse = {
+    /**
+     * Timestamp
+     *
+     * Timestamp with a timezone offset.
+     */
+    timestamp: string;
+    /**
+     * Content
+     *
+     * Note text. Enter at least one non-whitespace character.
+     */
+    content: string;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * PatientNoteWrite
+ */
+export type PatientNoteWrite = {
+    /**
+     * Timestamp
+     *
+     * Timestamp with a timezone offset.
+     */
+    timestamp: string;
+    /**
+     * Content
+     *
+     * Note text. Enter at least one non-whitespace character.
+     */
+    content: string;
+};
+
+/**
+ * PatientNotesResponse
+ */
+export type PatientNotesResponse = {
+    /**
+     * Notes
+     */
+    notes: Array<PatientNoteResponse>;
+};
+
+/**
  * ValidationErrorModel
  */
 export type ValidationErrorModel = {
@@ -658,3 +708,121 @@ export type UpdatePatientResponses = {
 };
 
 export type UpdatePatientResponse = UpdatePatientResponses[keyof UpdatePatientResponses];
+
+export type ListPatientNotesData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/patients/{id}/notes';
+};
+
+export type ListPatientNotesErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListPatientNotesError = ListPatientNotesErrors[keyof ListPatientNotesErrors];
+
+export type ListPatientNotesResponses = {
+    /**
+     * OK
+     */
+    200: PatientNotesResponse;
+};
+
+export type ListPatientNotesResponse = ListPatientNotesResponses[keyof ListPatientNotesResponses];
+
+export type CreatePatientNoteData = {
+    body: PatientNoteWrite;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/patients/{id}/notes';
+};
+
+export type CreatePatientNoteErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreatePatientNoteError = CreatePatientNoteErrors[keyof CreatePatientNoteErrors];
+
+export type CreatePatientNoteResponses = {
+    /**
+     * Created
+     */
+    201: PatientNoteResponse;
+};
+
+export type CreatePatientNoteResponse = CreatePatientNoteResponses[keyof CreatePatientNoteResponses];
+
+export type DeletePatientNoteData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+        /**
+         * Note Id
+         */
+        note_id: string;
+    };
+    query?: never;
+    url: '/api/patients/{id}/notes/{note_id}';
+};
+
+export type DeletePatientNoteErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: Array<ValidationErrorModel>;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeletePatientNoteError = DeletePatientNoteErrors[keyof DeletePatientNoteErrors];
+
+export type DeletePatientNoteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeletePatientNoteResponse = DeletePatientNoteResponses[keyof DeletePatientNoteResponses];

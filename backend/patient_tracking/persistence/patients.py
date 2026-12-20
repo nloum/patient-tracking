@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 from functools import lru_cache
 from logging import getLogger
@@ -11,11 +11,14 @@ from sqlalchemy import (
     ARRAY,
     BigInteger,
     CheckConstraint,
+    DateTime,
     Enum,
     ForeignKey,
     Identity,
+    Index,
     Text,
     create_engine,
+    delete,
     func,
     or_,
     select,
@@ -129,6 +132,29 @@ class Patient(PatientColumns, Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
     birth_date: Mapped[date]
+
+
+@dataclass(frozen=True)
+class PatientNoteData:
+    id: UUID
+    timestamp: datetime
+    content: str
+
+
+class PatientNote(Base):
+    __tablename__ = "patient_notes"
+    __table_args__ = (
+        Index(
+            "ix_patient_notes_patient_id_timestamp_id", "patient_id", "timestamp", "id"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    patient_id: Mapped[UUID] = mapped_column(
+        ForeignKey("patients.id", ondelete="CASCADE")
+    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    content: Mapped[str] = mapped_column(Text)
 
 
 class PatientCreatedRecord(PatientColumns, Base):
@@ -350,5 +376,63 @@ def record_deletion(patient_id: UUID) -> bool:
             db.add(PatientChangeRecord(patient_id=patient_id, kind="deleted"))
             db.delete(patient)
             return True
+    except SQLAlchemyError:
+        raise StorageUnavailable from None
+
+
+def insert_note(patient_id: UUID, note: PatientNoteData) -> bool:
+    try:
+        with session() as db, db.begin():
+            patient = db.get(Patient, patient_id, with_for_update=True)
+            if patient is None:
+                return False
+            db.add(
+                PatientNote(
+                    id=note.id,
+                    patient_id=patient_id,
+                    timestamp=note.timestamp,
+                    content=note.content,
+                )
+            )
+            return True
+    except SQLAlchemyError as error:
+        logger.error(
+            "Patient note creation failed (SQLSTATE %s).",
+            getattr(getattr(error, "orig", None), "sqlstate", None) or "unknown",
+        )
+        raise StorageUnavailable from None
+
+
+def list_notes(patient_id: UUID) -> list[PatientNoteData] | None:
+    query = (
+        select(PatientNote)
+        .select_from(Patient)
+        .outerjoin(PatientNote, PatientNote.patient_id == Patient.id)
+        .where(Patient.id == patient_id)
+        .order_by(PatientNote.timestamp.desc(), PatientNote.id.desc())
+    )
+    try:
+        with session() as db:
+            rows = db.scalars(query).all()
+            if not rows:
+                return None
+            return [
+                PatientNoteData(row.id, row.timestamp, row.content)
+                for row in rows
+                if row is not None
+            ]
+    except SQLAlchemyError:
+        raise StorageUnavailable from None
+
+
+def delete_note(patient_id: UUID, note_id: UUID) -> bool:
+    statement = (
+        delete(PatientNote)
+        .where(PatientNote.patient_id == patient_id, PatientNote.id == note_id)
+        .returning(PatientNote.id)
+    )
+    try:
+        with session() as db, db.begin():
+            return db.scalar(statement) is not None
     except SQLAlchemyError:
         raise StorageUnavailable from None

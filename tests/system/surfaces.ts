@@ -50,8 +50,29 @@ export function apiSurface(request: APIRequestContext) {
     return page;
   }
 
+  function patientNotesPath(id: string) {
+    return `/api/patients/${encodeURIComponent(id)}/notes`;
+  }
+
   return {
     listPatients,
+    async createPatientNote(
+      id: string,
+      data: Partial<{ timestamp: string; content: string }>,
+    ) {
+      const response = await request.post(patientNotesPath(id), { data });
+      return { status: response.status(), body: await response.json() };
+    },
+    async listPatientNotes(id: string) {
+      const response = await request.get(patientNotesPath(id));
+      return { status: response.status(), body: await response.json() };
+    },
+    async deletePatientNote(id: string, noteId: string) {
+      const response = await request.delete(
+        `${patientNotesPath(id)}/${encodeURIComponent(noteId)}`,
+      );
+      return { status: response.status(), body: await response.text() };
+    },
     async searchPatients(data: {
       sort_by: 'name' | 'last_visit' | 'status';
       name?: string;

@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 from flask import url_for
 from flask_openapi import APIBlueprint
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -24,12 +25,16 @@ from patient_tracking.domain.patients import (
     PatientDeleted,
     PatientFilters,
     PatientName,
+    PatientNoteData,
     PatientProfileData,
     PatientSort,
     PatientSortField,
     PatientStorageUnavailable,
     PatientUpdated,
+    create_patient_note,
+    delete_patient_note,
     get_patient,
+    list_patient_notes,
     list_patients,
     record_patient_creation,
     record_patient_deletion,
@@ -415,4 +420,97 @@ def delete_patient(path: PatientPath):
 
     if not deleted:
         return patient_not_found(path.id)
+    return "", 204
+
+
+class PatientNotePath(PatientPath):
+    note_id: UUID
+
+
+class PatientNoteWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    timestamp: AwareDatetime = Field(description="Timestamp with a timezone offset.")
+    content: str = Field(
+        description="Note text. Enter at least one non-whitespace character."
+    )
+
+    @field_validator("content")
+    @classmethod
+    def require_content(cls, content: str) -> str:
+        if not content.strip():
+            raise ValueError("Enter some text for the note.")
+        if "\x00" in content:
+            raise ValueError("Remove null characters from the note text and try again.")
+        return content
+
+
+class PatientNoteResponse(PatientNoteWrite):
+    id: UUID
+
+    @classmethod
+    def from_note(cls, note: PatientNoteData) -> Self:
+        return cls(
+            id=note.id, timestamp=note.timestamp.astimezone(UTC), content=note.content
+        )
+
+
+class PatientNotesResponse(BaseModel):
+    notes: list[PatientNoteResponse]
+
+
+@blueprint.post(
+    "/patients/<id>/notes",
+    operation_id="createPatientNote",
+    responses={201: PatientNoteResponse, 404: ErrorResponse, 503: ErrorResponse},
+)
+def create_note(path: PatientPath, body: PatientNoteWrite):
+    """Attach a note with the supplied timestamp and text to an existing patient."""
+    note = PatientNoteData(uuid4(), body.timestamp, body.content)
+    try:
+        created = create_patient_note(path.id, note)
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    if not created:
+        return patient_not_found(path.id)
+    return PatientNoteResponse.from_note(note).model_dump(mode="json"), 201
+
+
+@blueprint.get(
+    "/patients/<id>/notes",
+    operation_id="listPatientNotes",
+    responses={200: PatientNotesResponse, 404: ErrorResponse, 503: ErrorResponse},
+)
+def list_notes(path: PatientPath):
+    """List a patient's notes by timestamp, newest first, with ties ordered by ID descending."""
+    try:
+        notes = list_patient_notes(path.id)
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    if notes is None:
+        return patient_not_found(path.id)
+    return PatientNotesResponse(
+        notes=[PatientNoteResponse.from_note(note) for note in notes]
+    ).model_dump(mode="json")
+
+
+@blueprint.delete(
+    "/patients/<id>/notes/<note_id>",
+    operation_id="deletePatientNote",
+    responses={204: None, 404: ErrorResponse, 503: ErrorResponse},
+)
+def delete_note(path: PatientNotePath):
+    """Delete a note belonging to the specified patient."""
+    try:
+        deleted = delete_patient_note(path.id, path.note_id)
+    except PatientStorageUnavailable:
+        return {"message": STORAGE_UNAVAILABLE_MESSAGE}, 503
+
+    if not deleted:
+        return {
+            "message": f"No note found for ID {path.note_id} on patient {path.id}. "
+            f"Check the IDs or use GET /api/patients/{path.id}/notes to find a note."
+        }, 404
     return "", 204

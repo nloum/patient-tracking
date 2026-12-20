@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreatePatientData, CreatePatientErrors, CreatePatientResponses, DeletePatientData, DeletePatientErrors, DeletePatientResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses, SearchPatientsData, SearchPatientsErrors, SearchPatientsResponses, UpdatePatientData, UpdatePatientErrors, UpdatePatientResponses } from './types.gen';
+import type { CreatePatientData, CreatePatientErrors, CreatePatientNoteData, CreatePatientNoteErrors, CreatePatientNoteResponses, CreatePatientResponses, DeletePatientData, DeletePatientErrors, DeletePatientNoteData, DeletePatientNoteErrors, DeletePatientNoteResponses, DeletePatientResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetPatientData, GetPatientErrors, GetPatientResponses, ListPatientNotesData, ListPatientNotesErrors, ListPatientNotesResponses, ListPatientsData, ListPatientsErrors, ListPatientsResponses, SearchPatientsData, SearchPatientsErrors, SearchPatientsResponses, UpdatePatientData, UpdatePatientErrors, UpdatePatientResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -73,3 +73,25 @@ export const updatePatient = <ThrowOnError extends boolean = false>(options: Opt
         ...options.headers
     }
 });
+
+/**
+ * List a patient's notes by timestamp, newest first, with ties ordered by ID descending.
+ */
+export const listPatientNotes = <ThrowOnError extends boolean = false>(options: Options<ListPatientNotesData, ThrowOnError>) => (options.client ?? client).get<ListPatientNotesResponses, ListPatientNotesErrors, ThrowOnError>({ url: '/api/patients/{id}/notes', ...options });
+
+/**
+ * Attach a note with the supplied timestamp and text to an existing patient.
+ */
+export const createPatientNote = <ThrowOnError extends boolean = false>(options: Options<CreatePatientNoteData, ThrowOnError>) => (options.client ?? client).post<CreatePatientNoteResponses, CreatePatientNoteErrors, ThrowOnError>({
+    url: '/api/patients/{id}/notes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a note belonging to the specified patient.
+ */
+export const deletePatientNote = <ThrowOnError extends boolean = false>(options: Options<DeletePatientNoteData, ThrowOnError>) => (options.client ?? client).delete<DeletePatientNoteResponses, DeletePatientNoteErrors, ThrowOnError>({ url: '/api/patients/{id}/notes/{note_id}', ...options });
