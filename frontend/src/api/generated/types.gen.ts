@@ -514,7 +514,7 @@ export type GetHealthData = {
 
 export type GetHealthErrors = {
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
 };
@@ -548,7 +548,7 @@ export type ListPatientsData = {
 
 export type ListPatientsErrors = {
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -577,7 +577,7 @@ export type CreatePatientData = {
 
 export type CreatePatientErrors = {
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -610,7 +610,7 @@ export type SearchPatientsData = {
 
 export type SearchPatientsErrors = {
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -648,7 +648,7 @@ export type DeletePatientErrors = {
      */
     404: ErrorResponse;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -686,7 +686,7 @@ export type GetPatientErrors = {
      */
     404: ErrorResponse;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -724,7 +724,7 @@ export type UpdatePatientErrors = {
      */
     404: ErrorResponse;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -762,7 +762,7 @@ export type ListPatientNotesErrors = {
      */
     404: ErrorResponse;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -800,7 +800,7 @@ export type CreatePatientNoteErrors = {
      */
     404: ErrorResponse;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -842,7 +842,7 @@ export type DeletePatientNoteErrors = {
      */
     404: ErrorResponse;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**
@@ -880,7 +880,7 @@ export type GetPatientSummaryErrors = {
      */
     404: ErrorResponse;
     /**
-     * Unprocessable Content
+     * Unprocessable Entity
      */
     422: Array<ValidationErrorModel>;
     /**

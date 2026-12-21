@@ -51,10 +51,13 @@ export async function codegen(options) {
 }
 
 async function generate(options) {
+  // Match CI and Docker: Flask-OpenAPI uses Python's HTTP status descriptions.
   await run(
     'uv',
     [
       ...uvRun,
+      '--python',
+      '3.12',
       'flask',
       '--app',
       'patient_tracking',
