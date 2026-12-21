@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:17
-    env_file: backend/.env
+    env_file: ${PATIENT_TRACKING_ENV_FILE:-backend/.env}
     environment:
       POSTGRES_USER: patient_tracking
       POSTGRES_DB: patient_tracking
@@ -17,7 +17,7 @@ services:
 
   backend:
     build: backend
-    env_file: backend/.env
+    env_file: ${PATIENT_TRACKING_ENV_FILE:-backend/.env}
     depends_on:
       postgres:
         condition: service_healthy

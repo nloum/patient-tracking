@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "sqlalchemy>=2.0,<3",
     "openai>=2,<3",
+    "tzdata>=2026.6 ; sys_platform == 'win32'",
 ]
 
 [dependency-groups]

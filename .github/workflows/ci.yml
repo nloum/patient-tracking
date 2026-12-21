@@ -9,7 +9,10 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v7
@@ -20,32 +23,18 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: extractions/setup-just@v3
-      - run: just check codegen
-      - name: Verify generated API files
+      - run: npm run setup-local-env
+      - run: npm run verify
+      - name: Check API timezone
+        run: uv --directory backend run --locked python -c "from patient_tracking.domain.patients import clinical_zone; assert clinical_zone().key == 'America/New_York'"
+      - name: Install Chromium dependencies
+        if: runner.os == 'Linux'
         run: |
-          if [ -n "$(git status --porcelain -- backend/openapi.json frontend/src/api/generated)" ]; then
-            echo 'Generated API files are out of date. Run just codegen, then commit the result.'
-            echo 'For a generated-client merge conflict, resolve the generated files to either side, run just codegen, then commit the result.'
-            exit 1
-          fi
-      - run: npm --prefix frontend run build
-      - run: npm ci --prefix tests/system
-      - run: npm --prefix tests/system run install-browser -- --with-deps
+          npm ci --prefix tests/system
+          npm --prefix tests/system run install-browser -- --with-deps
       - name: Run system tests
-        run: |
-          source tests/system/postgres.sh
-          trap 'kill "${api_pid:-}" "${web_pid:-}" 2>/dev/null || true; stop_system_postgres' EXIT
-          start_system_postgres
-          just api > api.log 2>&1 &
-          api_pid=$!
-          just web > web.log 2>&1 &
-          web_pid=$!
-          if ! curl --fail --silent --show-error --retry 30 --retry-delay 1 \
-            --retry-connrefused http://127.0.0.1:5173/api/v1/health; then
-            cat api.log web.log
-            exit 1
-          fi
-          just test-system
+        if: runner.os == 'Linux'
+        run: npm run test-system
       - name: Smoke test Compose startup
-        run: bash tests/system/compose.sh
+        if: runner.os == 'Linux'
+        run: npm run test-compose

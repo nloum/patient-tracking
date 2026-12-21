@@ -4,7 +4,7 @@ See the [project README](../../README.md) for dependency setup and commands.
 
 ## Generated client merge conflicts
 
-If generated client files conflict during a merge, resolve the generated files to either side, run `just codegen`, then commit the result. See the README for the tools and commands needed on a fresh checkout.
+If generated client files conflict during a merge, resolve the generated files to either side, run `npm run codegen`, then commit the result. See the README for the tools and commands needed on a fresh checkout.
 
 ## Database migrations
 
@@ -28,11 +28,11 @@ source tree.
 Add `OPENAI_API_KEY` to the ignored `backend/.env` file. For a new environment,
 copy `backend/.env.example` to `backend/.env` and fill in the values. Use
 `OPENAI_SUMMARY_MODEL` to override the default model, `gpt-6-luna`. Run
-`just migrate` and restart the API to pick up the configuration.
+`npm run migrate` and restart the API to pick up the configuration.
 
 The Responses API receives the note text and calendar dates and returns a
 Markdown narrative. Set `CLINICAL_TIMEZONE` in `backend/.env` to an IANA zone
-(default `UTC`) for summary dates, displayed note times, age and date validation.
+(default `America/New_York`) for summary dates, displayed note times, age and date validation.
 The app takes the
 patient's name, age, blood type, conditions, and allergies from the chart.
 Use synthetic notes for development. Before using protected health information,

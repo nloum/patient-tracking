@@ -154,7 +154,7 @@ export function apiSurface(request: APIRequestContext) {
       expect(response.ok()).toBe(true);
       expect(await response.json()).toEqual({
         status: 'ok',
-        clinical_timezone: process.env.CLINICAL_TIMEZONE ?? 'UTC',
+        clinical_timezone: process.env.CLINICAL_TIMEZONE ?? 'America/New_York',
       });
     },
   };
@@ -179,7 +179,7 @@ export function browserSurface(page: Page) {
       await expect(
         page.getByText(/Unauthenticated demo.*Do not enter real patient data/),
       ).toContainText(
-        `Clinical timezone: ${process.env.CLINICAL_TIMEZONE ?? 'UTC'}`,
+        `Clinical timezone: ${process.env.CLINICAL_TIMEZONE ?? 'America/New_York'}`,
       );
     },
     async expectDashboardNavigation() {

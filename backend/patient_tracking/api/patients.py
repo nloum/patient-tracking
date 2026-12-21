@@ -50,7 +50,7 @@ from patient_tracking.domain.summaries import (
 blueprint = APIBlueprint("patients", __name__, url_prefix="/api")
 STORAGE_UNAVAILABLE_MESSAGE = (
     "Patient data is unavailable. Check DATABASE_URL, start "
-    "PostgreSQL with just infra, and run just migrate."
+    "PostgreSQL with npm run infra, and run npm run migrate."
 )
 
 

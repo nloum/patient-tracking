@@ -48,7 +48,7 @@ def main() -> None:
     except (StorageUnavailable, SQLAlchemyError):
         raise SystemExit(
             "Could not seed synthetic patients. Check backend/.env, start PostgreSQL "
-            "with just infra, then run just migrate and retry."
+            "with npm run infra, then run npm run migrate and retry."
         ) from None
     print(f"Added {len(projections)} synthetic patients.")
 

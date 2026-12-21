@@ -1,0 +1,18 @@
+{
+  "scripts": {
+    "api": "node scripts/dev.mjs api",
+    "infra": "node scripts/dev.mjs infra",
+    "setup-local-env": "node scripts/dev.mjs setup-local-env",
+    "web": "node scripts/dev.mjs web",
+    "codegen": "node scripts/dev.mjs codegen",
+    "migrate": "node scripts/dev.mjs migrate",
+    "populate": "node scripts/dev.mjs populate",
+    "test-system": "node scripts/dev.mjs test-system",
+    "test-compose": "node scripts/dev.mjs test-compose",
+    "lint": "node scripts/dev.mjs lint",
+    "format": "node scripts/dev.mjs format",
+    "check": "node scripts/dev.mjs check",
+    "verify": "node scripts/dev.mjs verify",
+    "pre-commit": "node scripts/pre-commit.mjs"
+  }
+}

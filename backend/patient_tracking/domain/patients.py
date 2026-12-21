@@ -132,10 +132,10 @@ def delete_patient_note(patient_id: UUID, note_id: UUID) -> bool:
 
 
 def clinical_zone() -> ZoneInfo:
-    name = environ.get("CLINICAL_TIMEZONE", "UTC")
+    name = environ.get("CLINICAL_TIMEZONE", "America/New_York")
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError):
         raise RuntimeError(
-            f"Invalid CLINICAL_TIMEZONE {name!r}. Set an IANA zone such as America/Chicago in backend/.env and restart the API."
+            f"Invalid CLINICAL_TIMEZONE {name!r}. Set an IANA zone such as America/New_York in backend/.env and restart the API."
         ) from None

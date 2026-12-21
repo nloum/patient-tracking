@@ -164,7 +164,7 @@ test('creates and edits a patient in the shared form with validation and retry',
 
 function ageInYears(birthDate: string) {
   const [year, month, day] = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: process.env.CLINICAL_TIMEZONE ?? 'UTC',
+    timeZone: process.env.CLINICAL_TIMEZONE ?? 'America/New_York',
   })
     .format(new Date())
     .split('-');
@@ -339,7 +339,7 @@ test('sorts names by family name then given names across cursor pages', async ({
 test('validates patient dates on create and update', async ({ request }) => {
   const api = apiSurface(request);
   const today = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: process.env.CLINICAL_TIMEZONE ?? 'UTC',
+    timeZone: process.env.CLINICAL_TIMEZONE ?? 'America/New_York',
   }).format(new Date());
   const patient = {
     given_names: 'Date Validation',

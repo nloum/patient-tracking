@@ -2,6 +2,8 @@
   "files": {
     "includes": [
       "biome.json",
+      "package.json",
+      "scripts/*.mjs",
       "{frontend,tests/system}/**/*.{css,html,js,json,jsx,mjs,ts,tsx}",
       "!!**/node_modules",
       "!!**/dist",

@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { getHealth } from './api/generated';
 import { PatientDetails } from './PatientDetails';
 import { PatientList } from './PatientList';
-import { ClinicalZone, patientsPath } from './patient-display';
+import {
+  ClinicalZone,
+  defaultClinicalZone,
+  patientsPath,
+} from './patient-display';
 import './styles.css';
 
 const patientId = /^\/patients\/([^/]+)\/?$/.exec(
@@ -106,7 +110,7 @@ function App() {
               data. Notes may be sent to OpenAI.{' '}
               {zone && <>Clinical timezone: {zone}</>}
             </p>
-            <ClinicalZone.Provider value={zone ?? 'UTC'}>
+            <ClinicalZone.Provider value={zone ?? defaultClinicalZone}>
               {patientId ? (
                 <PatientDetails id={patientId} />
               ) : showingPatients ? (

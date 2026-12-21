@@ -18,7 +18,7 @@ def run_migrations_online() -> None:
     if not database_url:
         raise CommandError(
             "DATABASE_URL is missing. Copy backend/.env.example to backend/.env, "
-            "set the PostgreSQL connection URL, then retry with just migrate."
+            "set the PostgreSQL connection URL, then retry with npm run migrate."
         )
 
     engine = create_engine(database_url, poolclass=pool.NullPool)
